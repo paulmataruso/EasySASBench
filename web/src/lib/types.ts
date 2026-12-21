@@ -52,6 +52,8 @@ export interface Cbsd {
   transport: string | null;
   remoteAddr: string | null;
   eirpCapDbmMhz: number | null;
+  /** Operator spectrum limit (Hz): the only spectrum this CBSD is offered or granted. Null: no limit. */
+  allowedRanges: Array<{ low: number; high: number }> | null;
   pendingDeregister: boolean;
   notes: string | null;
   regMeasConfig: string[];

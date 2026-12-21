@@ -9,6 +9,7 @@ First release.
 - TLS profile (WINNF-TS-0065): TLS 1.2 with the WInnForum cipher suites, RSA and ECDSA server certificates, optional or required client certificates, role and identity checks, CRLs and local revocation.
 - Lab PKI created on first start, with radio certificate bundles in PEM, DER, PKCS#1, PKCS#8 and PKCS#12 (current and legacy) and step-by-step instructions for Nokia AirScale BBUs.
 - Grant and CBSD control: suspend, terminate, heartbeat interval and expiry changes, manual approval, SAS-initiated deregistration (105), per-CBSD EIRP caps and measurement-report configuration.
+- Per-CBSD allowed spectrum (`allowedRanges`, and Allowed spectrum on a CBSD's page, in MHz or as an LTE band 48 EARFCN): the only spectrum that radio is offered or granted, for pinning it to one channel while the rest of the band stays open to the others. Inquiries list nothing outside it, grant requests outside it get 400 INTERFERENCE with a suggestion inside it, and a live grant outside it is terminated (500) at its next heartbeat.
 - Incumbents and protection: NTIA E-DPA and P-DPA definitions, PPAs, FSS earth stations with GWBL exclusion, WISP GWPZ, exclusion zones and administrator-defined protections; Category A HAAT check from USGS terrain tiles.
 - Fault injection: rewritten response codes, patched response fields, HTTP errors, delays, dropped connections and malformed JSON, per method and per CBSD.
 - WInnForum test harness admin API, a strict settings profile and a generated `sas.cfg`.

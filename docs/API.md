@@ -475,6 +475,13 @@ curl -s -X PATCH $API/cbsds/$ENC -H 'Content-Type: application/json' -d '{
   "notes": "Bench 3, firmware 25R2", "eirpCapDbmMhz": 20,
   "hbMeasConfig": ["RECEIVED_POWER_WITHOUT_GRANT"]}'
 
+# Lock it to one channel: here 3570–3590 MHz, LTE band 48 EARFCN 55540 (EARFCN = 55240 + 10 × (centre MHz − 3550)).
+# Inquiries offer nothing else, grant requests outside it get 400 INTERFERENCE with a suggestion inside it,
+# and a live grant outside it is terminated (500) at its next heartbeat. null removes the limit.
+curl -s -X PATCH $API/cbsds/$ENC -H 'Content-Type: application/json' -d '{
+  "allowedRanges": [{"low": 3570000000, "high": 3590000000}]}' | jq '{allowedRanges, availability}'
+curl -s -X PATCH $API/cbsds/$ENC -H 'Content-Type: application/json' -d '{"allowedRanges": null}'
+
 # SAS-initiated deregistration: the next request is answered with 105 DEREGISTER
 curl -s -X POST $API/cbsds/$ENC/deregister -H 'Content-Type: application/json' -d '{"mode": "next-request"}'
 # …or drop it now without telling the radio (later requests get 103)

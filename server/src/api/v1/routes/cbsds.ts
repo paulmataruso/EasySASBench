@@ -1,9 +1,9 @@
 import type { Row } from '../../../db.ts';
 import { jparse } from '../../../db.ts';
-import { cbsdViewFromRow } from '../../../sas/policy.ts';
+import { MAX_ALLOWED_RANGES, cbsdViewFromRow, checkAllowedRanges } from '../../../sas/policy.ts';
 import { MEAS_CAPABILITIES } from '../../../sas/registration.ts';
 import type { Route, V1Deps } from '../http.ts';
-import { conflict, noContent, notFound } from '../http.ts';
+import { conflict, invalid, noContent, notFound } from '../http.ts';
 import { S } from '../schema.ts';
 import { cbsdOut, eventOut, grantOut, messageOut } from '../mappers.ts';
 import { Where, cursorOf, cursorPage, cursorQuery, inList, like, noContentResp, ok, okRef, pageOf, pageQuery, sqlPage } from './common.ts';
@@ -101,25 +101,39 @@ export const cbsdRoutes: Route[] = [
   {
     method: 'PATCH', path: '/cbsds/{cbsdId}', operationId: 'updateCbsd', tag: 'CBSDs', scope: 'write',
     summary: 'Change operator overrides',
-    description: 'Notes, a per-CBSD EIRP cap, measurement reports to request, and a pending SAS-initiated deregistration. Send only the fields to change.',
+    description: 'Notes, a per-CBSD EIRP cap, the spectrum this CBSD may use, measurement reports to request, and a pending SAS-initiated deregistration. Send only the fields to change.',
     params: cbsdIdParam,
     body: {
       required: true,
       schema: S.obj({
         notes: S.nullable(S.str({ maxLength: 10000, description: 'Free text shown in the console.' })),
         eirpCapDbmMhz: S.nullable(S.num({ minimum: -137, maximum: 37, description: 'Administrative EIRP cap in dBm/MHz: grant requests above it get 400 INTERFERENCE. Null removes the cap.' })),
+        allowedRanges: S.nullable(S.arr(S.obj({ low: S.hz(), high: S.hz() }, ['low', 'high']), {
+          minItems: 1, maxItems: MAX_ALLOWED_RANGES,
+          description: 'The only spectrum this CBSD is offered or granted, as Hz ranges inside the band. Spectrum inquiries list only channels '
+            + 'inside them, grant requests outside them get 400 INTERFERENCE with a suggested range inside them, and a live grant outside '
+            + 'them is terminated (500) at its next heartbeat, also with a suggestion. GAA plan, PPAs and protections still apply within '
+            + 'them. Null removes the limit.',
+        })),
         regMeasConfig: S.nullable({ ...measList, description: 'measReportConfig to send in the next successful registration response.' }),
         hbMeasConfig: S.nullable({ ...measList, description: 'measReportConfig to send once, in the next successful heartbeat response.' }),
         pendingDeregister: S.bool({ description: 'true: answer the next request from this CBSD with 105 DEREGISTER (CBSD must be REGISTERED). false: cancel that.' }),
       }),
-      example: { eirpCapDbmMhz: 20, notes: 'Bench 3, firmware 25R2' },
+      example: { eirpCapDbmMhz: 20, allowedRanges: [{ low: 3570000000, high: 3590000000 }], notes: 'Bench 3, firmware 25R2. Lock to EARFCN 55540' },
     },
     responses: okRef('The updated CBSD.', 'CbsdDetail'),
     handler: ({ d, params, body }) => {
       const c = cbsdRow(d, params.cbsdId);
       const id = params.cbsdId;
       if (body.pendingDeregister === true && c.state !== 'REGISTERED') throw conflict(`CBSD is ${c.state}; only a REGISTERED CBSD can be sent 105`);
+      let allowed: ReturnType<typeof checkAllowedRanges> | null = null;
+      if ('allowedRanges' in body) {
+        const s = d.settings.get();
+        allowed = checkAllowedRanges(body.allowedRanges, { low: s.bandLowHz, high: s.bandHighHz });
+        if ('error' in allowed) throw invalid(`allowedRanges${allowed.at}`, allowed.error);
+      }
       d.db.tx(() => {
+        if (allowed && 'ranges' in allowed) d.engine.setAllowedRanges(id, allowed.ranges);
         if ('notes' in body) d.db.run('UPDATE cbsds SET notes = ? WHERE cbsd_id = ?', body.notes ?? null, id);
         if ('eirpCapDbmMhz' in body) d.db.run('UPDATE cbsds SET eirp_cap_dbm_mhz = ? WHERE cbsd_id = ?', body.eirpCapDbmMhz ?? null, id);
         if ('regMeasConfig' in body) d.db.run('UPDATE cbsds SET reg_meas_config = ? WHERE cbsd_id = ?', JSON.stringify(body.regMeasConfig ?? []), id);

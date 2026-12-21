@@ -212,6 +212,51 @@ describe('grant and heartbeat', () => {
   });
 });
 
+describe('operator spectrum limit (allowedRanges)', () => {
+  const limit = (cbsdId: string, allowedRanges: unknown) => sas.api('PATCH', `/api/cbsds/${encodeURIComponent(cbsdId)}`, { allowedRanges });
+  const inquire = async (cbsdId: string) => {
+    const [r] = await sas.sas('spectrumInquiry', [{ cbsdId, inquiredSpectrum: [{ lowFrequency: 3550e6, highFrequency: 3700e6 }] }]);
+    assert.equal(code(r), 0, JSON.stringify(r));
+    return r.availableChannel.map((c: any) => [c.frequencyRange.lowFrequency / 1e6, c.frequencyRange.highFrequency / 1e6]);
+  };
+
+  test('inquiries offer only the allowed spectrum; a grant outside it gets 400 with a suggestion inside it', async () => {
+    const id = await register('FCCLIMIT', 'SN-L1');
+    await limit(id, [{ low: 3570e6, high: 3590e6 }]);
+    assert.deepEqual(await inquire(id), [[3570, 3590]]);
+    const res = await sas.sas('grant', [grantRequest(id, 3550, 3570), grantRequest(id, 3570, 3590)]);
+    assert.equal(code(res[0]), 400, JSON.stringify(res[0]));
+    assert.match(res[0].response.responseMessage, /outside the spectrum allowed for this CBSD \(3570–3590 MHz\)/);
+    assert.deepEqual(res[0].operationParam.operationFrequencyRange, { lowFrequency: 3570e6, highFrequency: 3590e6 });
+    assert.equal(code(res[1]), 0, JSON.stringify(res[1]));
+  });
+
+  test('a live grant outside a new limit is terminated at its next heartbeat; null removes the limit', async () => {
+    const id = await register('FCCLIMIT', 'SN-L2');
+    const gid = await grant(id, 3550, 3570);
+    assert.equal(code((await hb(id, gid))[0]), 0);
+    await limit(id, [{ low: 3570e6, high: 3590e6 }]);
+    const [t] = await hb(id, gid, 'AUTHORIZED');
+    assert.equal(code(t), 500, JSON.stringify(t));
+    assert.deepEqual(t.operationParam.operationFrequencyRange, { lowFrequency: 3570e6, highFrequency: 3590e6 });
+    const [g] = await sas.api('GET', `/api/grants?cbsdId=${encodeURIComponent(id)}`);
+    assert.equal(g.state, 'TERMINATED');
+    const { events } = await sas.api('GET', `/api/cbsds/${encodeURIComponent(id)}`);
+    assert.ok(events.some((e: any) => e.message.includes('limited to 3570–3590 MHz (1 grant outside it ends at its next heartbeat)')), JSON.stringify(events));
+
+    await limit(id, null);
+    assert.deepEqual(await inquire(id), [[3550, 3700]]);
+  });
+
+  test('the console refuses an empty list and ranges outside the band', async () => {
+    const id = await register('FCCLIMIT', 'SN-L3');
+    for (const bad of [[], [{ low: 3590e6, high: 3570e6 }], [{ low: 3690e6, high: 3710e6 }], 'all']) {
+      await assert.rejects(limit(id, bad), /400/, JSON.stringify(bad));
+    }
+    assert.equal((await sas.api('GET', `/api/cbsds/${encodeURIComponent(id)}`)).allowedRanges, null);
+  });
+});
+
 describe('relinquishment and deregistration', () => {
   test('relinquishment succeeds once, then 103', async () => {
     const id = await register('FCCRELQ', 'SN-L1');

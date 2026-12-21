@@ -1689,8 +1689,8 @@ Response `200`:
       "transport": "internal",
       "remoteAddr": "api",
       "eirpCapDbmMhz": null,
-      "pendingDeregister": false,
-      "…": "11 more"
+      "allowedRanges": null,
+      "…": "12 more"
     }
   ],
   "total": 1,
@@ -1805,8 +1805,8 @@ Response `200`:
   "transport": "internal",
   "remoteAddr": "api",
   "eirpCapDbmMhz": null,
-  "pendingDeregister": false,
-  "…": "16 more"
+  "allowedRanges": null,
+  "…": "17 more"
 }
 ```
 
@@ -1834,9 +1834,9 @@ Responses:
 
 **Change operator overrides.**
 
-Notes, a per-CBSD EIRP cap, measurement reports to request, and a pending SAS-initiated deregistration. Send only the fields to change.
+Notes, a per-CBSD EIRP cap, the spectrum this CBSD may use, measurement reports to request, and a pending SAS-initiated deregistration. Send only the fields to change.
 
-Example:
+Examples:
 
 *Note the bench and cap its EIRP.*
 
@@ -1873,10 +1873,52 @@ Response `200`:
   "transport": "internal",
   "remoteAddr": "api",
   "eirpCapDbmMhz": 20,
-  "pendingDeregister": false,
-  "…": "16 more"
+  "allowedRanges": null,
+  "…": "17 more"
 }
 ```
+
+*Lock it to one channel: 3570–3590 MHz, LTE band 48 EARFCN 55540.*
+
+```bash
+curl -s -X PATCH "$API/cbsds/TEST-FCC%2Fb7eeb0aceec6f6087a0c75b6f69289c95b3e191c" \
+  -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"allowedRanges": [{"low": 3570000000, "high": 3590000000}]}'
+```
+
+Response `200`:
+
+```json
+{
+  "cbsdId": "TEST-FCC/b7eeb0aceec6f6087a0c75b6f69289c95b3e191c",
+  "fccId": "TEST-FCC",
+  "serial": "SN-0001",
+  "userId": "lab-user",
+  "category": "A",
+  "state": "REGISTERED",
+  "callSign": null,
+  "radioTechnology": "E_UTRA",
+  "latitude": 37.425,
+  "longitude": -122.084,
+  "height": 5,
+  "heightType": "AGL",
+  "indoor": true,
+  "eirpCapability": 26,
+  "antennaGain": 5,
+  "measCapability": [],
+  "registration": "{…}",
+  "effective": "{…}",
+  "certInfo": null,
+  "approved": true,
+  "transport": "internal",
+  "remoteAddr": "api",
+  "eirpCapDbmMhz": 20,
+  "allowedRanges": [{"low": 3570000000, "high": 3590000000}],
+  "…": "17 more"
+}
+```
+
+Inquiries then offer nothing else, grant requests outside it get 400 INTERFERENCE with a suggestion inside it, and a live grant outside it is terminated (500) at its next heartbeat. `{"allowedRanges": null}` removes the limit.
 
 Path parameters:
 
@@ -1890,6 +1932,9 @@ Request body (JSON, required):
 |---|---|---|---|
 | `notes` | string \| null |  | Free text shown in the console. · max length 10000 |
 | `eirpCapDbmMhz` | number \| null |  | Administrative EIRP cap in dBm/MHz: grant requests above it get 400 INTERFERENCE. Null removes the cap. · ≥ -137, ≤ 37 |
+| `allowedRanges` | array of object \| null |  | The only spectrum this CBSD is offered or granted, as Hz ranges inside the band. Spectrum inquiries list only channels inside them, grant requests outside them get 400 INTERFERENCE with a suggested range inside them, and a live grant outside them is terminated (500) at its next heartbeat, also with a suggestion. GAA plan, PPAs and protections still apply within them. Null removes the limit. · min 1 items, max 32 items |
+| `allowedRanges[].low` | integer | yes | ≥ 0 |
+| `allowedRanges[].high` | integer | yes | ≥ 0 |
 | `regMeasConfig` | array of `"RECEIVED_POWER_WITHOUT_GRANT"` \| `"RECEIVED_POWER_WITH_GRANT"` \| `"INDOOR_LOSS_USING_GNSS"` \| null |  | measReportConfig to send in the next successful registration response. |
 | `hbMeasConfig` | array of `"RECEIVED_POWER_WITHOUT_GRANT"` \| `"RECEIVED_POWER_WITH_GRANT"` \| `"INDOOR_LOSS_USING_GNSS"` \| null |  | measReportConfig to send once, in the next successful heartbeat response. |
 | `pendingDeregister` | boolean |  | true: answer the next request from this CBSD with 105 DEREGISTER (CBSD must be REGISTERED). false: cancel that. |
@@ -1987,8 +2032,8 @@ Response `200`:
   "transport": "internal",
   "remoteAddr": "api",
   "eirpCapDbmMhz": null,
-  "pendingDeregister": false,
-  "…": "16 more"
+  "allowedRanges": null,
+  "…": "17 more"
 }
 ```
 
@@ -2118,8 +2163,8 @@ Response `200`:
   "transport": "internal",
   "remoteAddr": "api",
   "eirpCapDbmMhz": null,
-  "pendingDeregister": true,
-  "…": "16 more"
+  "allowedRanges": null,
+  "…": "17 more"
 }
 ```
 
@@ -11190,6 +11235,9 @@ Named schemas used in request and response bodies. Response objects contain exac
 | `transport` | string \| null | yes |  |
 | `remoteAddr` | string \| null | yes |  |
 | `eirpCapDbmMhz` | number \| null | yes | Operator EIRP cap (dBm/MHz). |
+| `allowedRanges` | array of object \| null | yes | Operator spectrum limit: the only spectrum this CBSD is offered or granted (Hz). Null: no limit. |
+| `allowedRanges[].low` | integer | yes | ≥ 0 |
+| `allowedRanges[].high` | integer | yes | ≥ 0 |
 | `pendingDeregister` | boolean | yes | The next request is answered with 105 DEREGISTER. |
 | `notes` | string \| null | yes |  |
 | `regMeasConfig` | array of string | yes |  |
@@ -11248,6 +11296,9 @@ Named schemas used in request and response bodies. Response objects contain exac
 | `transport` | string \| null | yes |  |
 | `remoteAddr` | string \| null | yes |  |
 | `eirpCapDbmMhz` | number \| null | yes | Operator EIRP cap (dBm/MHz). |
+| `allowedRanges` | array of object \| null | yes | Operator spectrum limit: the only spectrum this CBSD is offered or granted (Hz). Null: no limit. |
+| `allowedRanges[].low` | integer | yes | ≥ 0 |
+| `allowedRanges[].high` | integer | yes | ≥ 0 |
 | `pendingDeregister` | boolean | yes | The next request is answered with 105 DEREGISTER. |
 | `notes` | string \| null | yes |  |
 | `regMeasConfig` | array of string | yes |  |

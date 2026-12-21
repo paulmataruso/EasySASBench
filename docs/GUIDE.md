@@ -22,7 +22,7 @@ How to connect radios, issue their certificates, control what the SAS does, and 
 | Page | What it is for |
 |------|----------------|
 | **Overview** | The SAS URLs to put in a radio (built from `SAS_FQDN` and the address SASBench listens on), the CBSD rack (REG, GNT and HB LEDs and the transmit window of every radio), band occupancy, SAS state and a live feed of exchanges. |
-| **CBSDs** | Every radio that has sent a registration request, with a button that adds the ones not yet in the registry. Each one has a page with its grants, exchanges, events and raw registration, operator overrides (EIRP cap, measurement reports, notes) and actions: approve, send 105, deregister, delete, add to registry. |
+| **CBSDs** | Every radio that has sent a registration request, with a button that adds the ones not yet in the registry. Each one has a page with its grants, exchanges, events and raw registration, operator overrides (EIRP cap, allowed spectrum, measurement reports, notes) and actions: approve, send 105, deregister, delete, add to registry. |
 | **Grants** | Every grant with its channel, EIRP, heartbeats and expiry. Suspend, edit or terminate any of them. |
 | **Spectrum** | The band plan (GAA, PAL, protections and grants on one frequency axis), the map of CBSDs and protection areas, and PPAs. |
 | **Wire log** | Every request that reached the SAS, with the exact JSON exchanged. Filter by method, search, show errors only, export NDJSON, or replay a request in the console. |
@@ -184,7 +184,7 @@ Choose what to copy with the switches: the FCC ID (new FCC IDs get the default m
   - Batched Domain Proxy requests are answered in order.
   - Re-registration keeps the same cbsdId and removes the old grants.
 - **Grant control:** suspend (501 at the next heartbeat) and resume, terminate (500), change the heartbeat interval or expiry, suggest operation parameters.
-- **CBSD control:** manual approval (new registrations get 200 REG_PENDING until approved), SAS-initiated deregistration (105 on the next request), force deregistration, per-CBSD EIRP caps, measurement-report configuration.
+- **CBSD control:** manual approval (new registrations get 200 REG_PENDING until approved), SAS-initiated deregistration (105 on the next request), force deregistration, per-CBSD EIRP caps, per-CBSD allowed spectrum (lock a radio to one channel, entered in MHz or as an LTE band 48 EARFCN), measurement-report configuration.
 - **Incumbents and protection:**
   - Load the NTIA E-DPA/P-DPA KML files (bundled in `server/data/ntia`) and activate or deactivate DPAs per channel; active DPAs suspend affected grants.
   - PPAs (PAL Protection Areas), FSS earth stations with GWBL exclusion, WISP GWPZ, exclusion zones and administrator-defined protections.

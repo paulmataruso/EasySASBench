@@ -20,6 +20,7 @@ export interface CbsdView {
   indoor: boolean | null;
   eirpCapability: number | null; // dBm/10MHz
   eirpCapDbmMhz: number | null;  // admin per-CBSD cap, dBm/MHz
+  allowedRanges: Range[] | null; // admin per-CBSD spectrum limit: the only spectrum it is offered or granted
 }
 
 export interface PpaInfo {
@@ -51,7 +52,38 @@ export function cbsdViewFromRow(r: Row): CbsdView {
     heightAgl: ip.heightType === 'AGL' ? num(ip.height) : num(ip.height),
     indoor: typeof ip.indoorDeployment === 'boolean' ? ip.indoorDeployment : null,
     eirpCapability: num(ip.eirpCapability), eirpCapDbmMhz: r.eirp_cap_dbm_mhz ?? null,
+    allowedRanges: storedRanges(r.allowed_ranges),
   };
+}
+
+/** A CBSD's stored allowed_ranges column: null when it has no spectrum limit. */
+export function storedRanges(v: string | null | undefined): Range[] | null {
+  const a = jparse<any>(v ?? null, null);
+  if (!Array.isArray(a)) return null;
+  return a.filter((r) => r && Number.isFinite(r.low) && Number.isFinite(r.high) && r.low < r.high).map((r) => ({ low: r.low, high: r.high }));
+}
+
+export const MAX_ALLOWED_RANGES = 32;
+
+/**
+ * Checks an operator's spectrum limit for one CBSD (allowedRanges): ranges in Hz inside the band,
+ * sorted on the way out. Null removes the limit. An empty list is refused rather than read as
+ * "no spectrum at all", so clearing every range in a form cannot silently take a radio off the air.
+ */
+export function checkAllowedRanges(v: unknown, band: Range): { ranges: Range[] | null } | { at: string; error: string } {
+  if (v === null) return { ranges: null };
+  if (!Array.isArray(v)) return { at: '', error: 'must be a list of {low, high} ranges in Hz, or null to remove the limit' };
+  if (!v.length) return { at: '', error: 'is empty: send null to remove the limit' };
+  if (v.length > MAX_ALLOWED_RANGES) return { at: '', error: `has more than ${MAX_ALLOWED_RANGES} ranges` };
+  const out: Range[] = [];
+  for (const [i, r] of v.entries()) {
+    const at = `[${i}]`;
+    if (!r || typeof r !== 'object' || !Number.isInteger(r.low) || !Number.isInteger(r.high)) return { at, error: 'needs whole-Hz low and high' };
+    if (r.low >= r.high) return { at, error: 'low must be below high' };
+    if (r.low < band.low || r.high > band.high) return { at, error: `is outside the band (${band.low}–${band.high} Hz)` };
+    out.push({ low: r.low, high: r.high });
+  }
+  return { ranges: out.sort((a, b) => a.low - b.low || a.high - b.high) };
 }
 
 function num(v: any): number | null {
@@ -150,6 +182,7 @@ export class Policy {
    * Available spectrum for a CBSD as non-overlapping segments with channel type and max EIRP.
    * PAL segments: channels of PPAs the CBSD belongs to. GAA: configured GAA ranges minus
    * PAL channels of PPAs that contain the CBSD (non-member) minus active protections.
+   * Both are cut down to the CBSD's allowedRanges, when the operator set any.
    */
   availability(c: CbsdView): Array<Range & { channelType: 'PAL' | 'GAA'; maxEirp: number }> {
     const s = this.getSettings();
@@ -174,7 +207,26 @@ export class Policy {
     }
     const gaa = subtract(subtract(subtract(merge(s.gaaRanges.map((x) => clip(x, band)).filter(Boolean) as Range[]), pal), exclude), blocked);
     for (const seg of gaa) out.push({ ...seg, channelType: 'GAA', maxEirp });
-    return out.sort((a, b) => a.low - b.low);
+    return this.limit(c, out).sort((a, b) => a.low - b.low);
+  }
+
+  /** Segments cut down to the CBSD's allowedRanges (unchanged when it has none). */
+  private limit<T extends Range>(c: CbsdView, segs: T[]): T[] {
+    if (!c.allowedRanges) return segs;
+    const allowed = merge(c.allowedRanges);
+    const out: T[] = [];
+    for (const seg of segs) {
+      for (const a of allowed) {
+        const x = clip(seg, a);
+        if (x) out.push({ ...seg, ...x });
+      }
+    }
+    return out;
+  }
+
+  /** Does the range leave the spectrum the operator allows this CBSD (allowedRanges)? */
+  outsideAllowed(c: CbsdView, r: Range): boolean {
+    return !!c.allowedRanges && !merge(c.allowedRanges).some((a) => contains(a, r));
   }
 
   /**
@@ -182,7 +234,8 @@ export class Policy {
    *  - exclusions E: active protections affecting the CBSD (DPAs only when siqIncludeDpa),
    *    and PAL channels of PPAs that contain the CBSD but do not list it in their cluster;
    *  - PAL: one unsplit channel per PAL channel of a PPA the CBSD belongs to (clipped to R, minus E);
-   *  - GAA: R ∩ GAA plan − E − reserved PAL ranges, as maximal contiguous ranges.
+   *  - GAA: R ∩ GAA plan − E − reserved PAL ranges, as maximal contiguous ranges;
+   *  - both cut down to the CBSD's allowedRanges, when the operator set any.
    */
   siqChannels(c: CbsdView, r: Range): Array<Range & { channelType: 'PAL' | 'GAA'; maxEirp: number }> {
     const s = this.getSettings();
@@ -212,7 +265,7 @@ export class Policy {
     const gaaPlan = merge(s.gaaRanges.map((x) => clip(x, r)).filter(Boolean) as Range[]);
     const gaa = subtract(subtract(gaaPlan, blocked), reserved).map((x) => ({ ...x, channelType: 'GAA' as const, maxEirp }));
     const pal = palOut.filter((a, i) => palOut.findIndex((b) => b.low === a.low && b.high === a.high) === i);
-    return [...pal, ...gaa].sort((a, b) => a.low - b.low);
+    return this.limit(c, [...pal, ...gaa]).sort((a, b) => a.low - b.low);
   }
 
   /** Is the range entirely within GAA-available spectrum (ignoring PAL/protections)? */

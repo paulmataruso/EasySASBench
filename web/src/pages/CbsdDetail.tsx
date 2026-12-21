@@ -1,16 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, BookUser, Check, Crosshair, Save, Send, Trash2, Unplug } from 'lucide-react';
+import { ArrowLeft, BookUser, Check, Crosshair, Plus, Save, Send, Trash2, Unplug } from 'lucide-react';
 import { api } from '../lib/api';
 import { useNow, useResource } from '../lib/live';
 import { useChangeMarks, useFollow } from '../lib/follow';
 import { Link, navigate } from '../lib/router';
-import { ago, clock, iso, range, ratLabel } from '../lib/format';
+import { EARFCN48, ago, clock, earfcn48, earfcn48Hz, iso, mhz, range, ratLabel } from '../lib/format';
 import type { Cbsd, EventRow, Grant } from '../lib/types';
 import { GrantTable } from '../components/grants';
 import { MessageDrawer, transportTag } from '../components/message';
 import { RackLeds, Swatch, TxIndicator, groupGrants, useHeartbeatPulses } from '../components/rack';
 import {
-  Button, CodeTag, CopyButton, Empty, ErrorNote, Field, HttpTag, Input, JsonView, Led, Module, Readout, SkeletonRows, Tabs, Tag, Textarea,
+  Button, CodeTag, CopyButton, Empty, ErrorNote, Field, HttpTag, Input, JsonView, Led, Module, Note, Readout, Select, SkeletonRows, Tabs, Tag, Textarea,
   cx, useAction, useConfirm,
 } from '../components/ui';
 import { parseCodes } from '../lib/format';
@@ -272,8 +272,12 @@ function BackLink() {
 
 function Availability({ d }: { d: Detail }) {
   const av: any[] = Array.isArray(d.availability) ? d.availability : Array.isArray(d.availability?.ranges) ? d.availability.ranges : [];
+  const lim = d.allowedRanges;
   return (
     <div className="space-y-3">
+      {lim && (
+        <Note tone="warn">Limited by an operator override to {lim.map((r) => `${range(r.low, r.high)} MHz`).join(', ')}.</Note>
+      )}
       {av.length ? (
         <ul className="space-y-1">
           {av.map((a, i) => (
@@ -283,7 +287,7 @@ function Availability({ d }: { d: Detail }) {
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-ink-3">{d.state === 'REGISTERED' ? 'No spectrum available at this location.' : 'Available once registered.'}</p>}
+      ) : <p className="text-sm text-ink-3">{d.state !== 'REGISTERED' ? 'Available once registered.' : lim ? 'No spectrum available inside the allowed ranges.' : 'No spectrum available at this location.'}</p>}
       {d.protections.length > 0 && (
         <div className="border-t border-line pt-2">
           <div className="silk mb-1">Protections affecting it</div>
@@ -296,26 +300,45 @@ function Availability({ d }: { d: Detail }) {
   );
 }
 
+type Ranges = Array<{ low: number; high: number }>;
+
 function Overrides({ d }: { d: Detail }) {
   const { run, busy } = useAction();
+  const confirm = useConfirm();
   const [cap, setCap] = useState(d.eirpCapDbmMhz === null ? '' : String(d.eirpCapDbmMhz));
+  const [lim, setLim] = useState<Ranges>(d.allowedRanges ?? []);
   const [reg, setReg] = useState<string[]>(d.regMeasConfig ?? []);
   const [hb, setHb] = useState<string[]>(d.hbMeasConfig ?? []);
   const [notes, setNotes] = useState(d.notes ?? '');
   useEffect(() => {
     setCap(d.eirpCapDbmMhz === null ? '' : String(d.eirpCapDbmMhz));
+    setLim(d.allowedRanges ?? []);
     setReg(d.regMeasConfig ?? []);
     setHb(d.hbMeasConfig ?? []);
     setNotes(d.notes ?? '');
-  }, [d.cbsdId, d.eirpCapDbmMhz, JSON.stringify(d.regMeasConfig), JSON.stringify(d.hbMeasConfig), d.notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.cbsdId, d.eirpCapDbmMhz, JSON.stringify(d.allowedRanges), JSON.stringify(d.regMeasConfig), JSON.stringify(d.hbMeasConfig), d.notes]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const save = () => run('ov', () => api.patch(`/api/cbsds/${encodeURIComponent(d.cbsdId)}`, { eirpCapDbmMhz: cap === '' ? null : Number(cap), regMeasConfig: reg, hbMeasConfig: hb, notes }), 'Overrides saved');
+  const save = async () => {
+    const live: Array<{ grantId: string; state: string; low: number; high: number }> = Array.isArray(d.grants) ? d.grants : [];
+    const outside = lim.length
+      ? live.filter((g) => (g.state === 'GRANTED' || g.state === 'AUTHORIZED') && !lim.some((r) => g.low >= r.low && g.high <= r.high))
+      : [];
+    if (outside.length && !(await confirm({
+      title: `End ${outside.length === 1 ? 'a grant' : `${outside.length} grants`} outside the new limit?`,
+      body: `${outside.map((g) => `${range(g.low, g.high)} MHz`).join(', ')} ${outside.length === 1 ? 'is' : 'are'} outside the allowed spectrum: terminated (500) at the next heartbeat, with a suggested range inside the limit.`,
+      confirm: 'Save and end them', danger: true,
+    }))) return;
+    await run('ov', () => api.patch(`/api/cbsds/${encodeURIComponent(d.cbsdId)}`, {
+      eirpCapDbmMhz: cap === '' ? null : Number(cap), allowedRanges: lim.length ? lim : null, regMeasConfig: reg, hbMeasConfig: hb, notes,
+    }), 'Overrides saved');
+  };
   return (
     <Module title="Operator overrides">
       <div className="space-y-4">
         <Field label="EIRP cap (dBm/MHz)" hint={`Lowers this CBSD's EIRP limit: grant requests above it get 400 INTERFERENCE. Effective limit now ${d.limits.maxEirpDbmMhz} dBm/MHz. Blank = no cap.`}>
           <Input type="number" step="0.1" value={cap} onChange={(e) => setCap(e.target.value)} className="w-32" placeholder="none" />
         </Field>
+        <SpectrumLimit value={lim} onChange={setLim} lte={d.radioTechnology !== 'NR'} />
         <MeasPick label="measReportConfig in registration response" hint="Requested on the next successful registration." value={reg} caps={d.measCapability} onToggle={(v) => toggle(reg, setReg, v)} />
         <MeasPick label="measReportConfig in next heartbeat response" hint="Sent once with the next successful heartbeat." value={hb} caps={d.measCapability} onToggle={(v) => toggle(hb, setHb, v)} />
         <Field label="Notes">
@@ -324,6 +347,57 @@ function Overrides({ d }: { d: Detail }) {
         <div className="flex justify-end"><Button variant="primary" icon={Save} loading={busy === 'ov'} onClick={save}>Save overrides</Button></div>
       </div>
     </Module>
+  );
+}
+
+/** The operator's spectrum limit for one CBSD, as MHz ranges, with an LTE band 48 EARFCN shortcut. */
+function SpectrumLimit({ value, onChange, lte }: { value: Ranges; onChange: (v: Ranges) => void; lte: boolean }) {
+  const [n, setN] = useState('');
+  const [bw, setBw] = useState('20');
+  const centre = earfcn48Hz(Number(n));
+  const half = (Number(bw) * 1e6) / 2;
+  const nOk = /^\d+$/.test(n) && Number(n) >= EARFCN48.first && Number(n) <= EARFCN48.last;
+  const fits = nOk && centre - half >= 3550e6 && centre + half <= 3700e6;
+  const upd = (i: number, k: 'low' | 'high', v: string) => onChange(value.map((r, j) => (j === i ? { ...r, [k]: Math.round(Number(v) * 1e6) } : r)));
+  return (
+    <fieldset>
+      <legend className="mb-1 text-sm font-medium text-ink-2">Allowed spectrum</legend>
+      <div className="space-y-2">
+        {value.map((r, i) => {
+          const e = lte ? earfcn48((r.low + r.high) / 2) : null;
+          return (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <Input type="number" step="0.1" aria-label="Low MHz" value={mhz(r.low)} onChange={(ev) => upd(i, 'low', ev.target.value)} className="w-28" />
+              <span className="text-ink-3">–</span>
+              <Input type="number" step="0.1" aria-label="High MHz" value={mhz(r.high)} onChange={(ev) => upd(i, 'high', ev.target.value)} className="w-28" />
+              <span className="text-sm text-ink-3">MHz</span>
+              <Button size="sm" variant="ghost" icon={Trash2} aria-label="Remove range" onClick={() => onChange(value.filter((_, j) => j !== i))} />
+              {r.low < r.high
+                ? <span className="num font-mono text-2xs text-ink-3">{mhz(r.high - r.low)} MHz wide{e != null ? ` · EARFCN ${e}` : ''}</span>
+                : <span className="text-xs text-bad-ink">low must be below high</span>}
+            </div>
+          );
+        })}
+        {value.length === 0 && <p className="text-sm text-ink-3">No limit: the CBSD may use everything the GAA plan, its PPAs and the protections leave it.</p>}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {lte && (
+          <>
+            <Input aria-label="EARFCN" inputMode="numeric" placeholder="EARFCN" value={n} onChange={(ev) => setN(ev.target.value.trim())} className="w-28" />
+            <Select aria-label="Bandwidth" value={bw} onChange={(ev) => setBw(ev.target.value)} className="w-28">
+              {['5', '10', '15', '20'].map((b) => <option key={b} value={b}>{b} MHz</option>)}
+            </Select>
+            <Button size="sm" icon={Plus} disabled={!fits} onClick={() => { onChange([...value, { low: centre - half, high: centre + half }]); setN(''); }}>Add by EARFCN</Button>
+            {n !== '' && !fits && <span className="text-xs text-bad-ink">{nOk ? 'does not fit in 3550–3700 MHz at this bandwidth' : `band 48 EARFCNs are ${EARFCN48.first}–${EARFCN48.last}`}</span>}
+          </>
+        )}
+        <Button size="sm" variant="ghost" icon={Plus} onClick={() => onChange([...value, { low: 3550e6, high: 3570e6 }])}>Add MHz range</Button>
+      </div>
+      <p className="mt-1 text-xs text-ink-3">
+        The only spectrum this CBSD is offered or granted. Inquiries list nothing outside it, grant requests outside it get 400 INTERFERENCE,
+        and a live grant outside it is terminated (500) at its next heartbeat. The GAA plan, PPAs and protections still apply inside it.
+      </p>
+    </fieldset>
   );
 }
 

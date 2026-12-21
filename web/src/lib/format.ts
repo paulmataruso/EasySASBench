@@ -15,6 +15,20 @@ export function mhz(hz: number | null | undefined, digits?: number): string {
   return v.toFixed(d);
 }
 
+/** LTE band 48 (CBRS): EARFCN = 55240 + 10 × (centre MHz − 3550), 55240–56739. */
+export const EARFCN48 = { first: 55240, last: 56739 };
+
+/** Band 48 EARFCN of a carrier centred on centreHz, or null off the 100 kHz raster or outside the band. */
+export function earfcn48(centreHz: number): number | null {
+  const n = EARFCN48.first + (centreHz - 3550e6) / 100e3;
+  return Number.isInteger(n) && n >= EARFCN48.first && n <= EARFCN48.last ? n : null;
+}
+
+/** Centre frequency (Hz) of a band 48 EARFCN. */
+export function earfcn48Hz(n: number): number {
+  return 3550e6 + (n - EARFCN48.first) * 100e3;
+}
+
 export function range(lo: number, hi: number): string {
   return `${mhz(lo)}–${mhz(hi)}`;
 }

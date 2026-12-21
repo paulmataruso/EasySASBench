@@ -333,6 +333,11 @@ await ex('listCbsdGrants', null, 'GET', `/cbsds/${enc(A)}/grants`);
 await ex('listCbsdEvents', null, 'GET', `/cbsds/${enc(A)}/events?limit=3`);
 await ex('listCbsdMessages', null, 'GET', `/cbsds/${enc(A)}/messages?limit=2`, { trim: { items: 2, lines: 40 } });
 await ex('addCbsdToRegistry', 'Keep its FCC ID, user ID and registration data in the registry', 'POST', `/cbsds/${enc(A)}/registry`, { body: {} });
+await ex('updateCbsd', 'Lock it to one channel: 3570–3590 MHz, LTE band 48 EARFCN 55540', 'PATCH', `/cbsds/${enc(A)}`, {
+  body: { allowedRanges: [{ low: 3570000000, high: 3590000000 }] }, trim: { lines: 30 },
+  note: 'Inquiries then offer nothing else, grant requests outside it get 400 INTERFERENCE with a suggestion inside it, and a live grant outside it is terminated (500) at its next heartbeat. `{"allowedRanges": null}` removes the limit.',
+});
+await quiet('PATCH', `/cbsds/${enc(A)}`, { allowedRanges: null });
 // Manual approval: a new registration waits at REG_PENDING until approved.
 await quiet('PATCH', '/settings', { manualApproval: true });
 await quiet('POST', '/sas/registration', { registrationRequest: [regA('SN-0003')] });

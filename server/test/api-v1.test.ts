@@ -451,6 +451,16 @@ describe('API v1', () => {
     assert.equal((await patch(`/cbsds/${enc(cbsdA)}`, { eirpCapDbmMhz: null, pendingDeregister: true })).pendingDeregister, true);
     assert.equal((await patch(`/cbsds/${enc(cbsdA)}`, { pendingDeregister: false })).pendingDeregister, false);
     await fails('PATCH', `/cbsds/${enc(cbsdA)}`, 400, 'validation_failed', { eirpCapDbmMhz: 99 });
+
+    // Spectrum limit: sorted on the way in, applied to the availability, refused empty or outside the band, removed with null
+    const lim = await patch(`/cbsds/${enc(cbsdB)}`, { allowedRanges: [{ low: 3600000000, high: 3620000000 }, { low: 3570000000, high: 3590000000 }] });
+    assert.deepEqual(lim.allowedRanges, [{ low: 3570000000, high: 3590000000 }, { low: 3600000000, high: 3620000000 }]);
+    assert.ok(lim.availability.length > 0 && lim.availability.every((x: any) => lim.allowedRanges.some((a: any) => x.low >= a.low && x.high <= a.high)));
+    await fails('PATCH', `/cbsds/${enc(cbsdB)}`, 400, 'validation_failed', { allowedRanges: [] });
+    const rev = await fails('PATCH', `/cbsds/${enc(cbsdB)}`, 400, 'validation_failed', { allowedRanges: [{ low: 3590000000, high: 3570000000 }] });
+    assert.equal(rev.details[0].path, 'allowedRanges[0]');
+    await fails('PATCH', `/cbsds/${enc(cbsdB)}`, 400, 'validation_failed', { allowedRanges: [{ low: 3690000000, high: 3710000000 }] });
+    assert.equal((await patch(`/cbsds/${enc(cbsdB)}`, { allowedRanges: null })).allowedRanges, null);
     assert.equal((await post(`/cbsds/${enc(cbsdA)}/approve`)).approved, true);
 
     const av = await get(`/cbsds/${enc(cbsdA)}/availability`);

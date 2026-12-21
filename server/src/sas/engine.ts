@@ -202,6 +202,25 @@ export class Engine {
       state, reason, Date.now(), grantId);
   }
 
+  /**
+   * Operator spectrum limit for one CBSD (null removes it). Inquiries and grant requests are held to it
+   * from now on; a live grant outside it is terminated at its next heartbeat.
+   */
+  setAllowedRanges(cbsdId: string, ranges: Range[] | null) {
+    const row = this.db.get('SELECT allowed_ranges FROM cbsds WHERE cbsd_id = ?', cbsdId);
+    const next = ranges ? JSON.stringify(ranges) : null;
+    if (!row || (row.allowed_ranges ?? null) === next) return;
+    this.db.run('UPDATE cbsds SET allowed_ranges = ? WHERE cbsd_id = ?', next, cbsdId);
+    if (!ranges) {
+      this.bus.event('info', 'admin', `Spectrum limit of ${cbsdId} removed`, cbsdId);
+      return;
+    }
+    const allowed = merge(ranges);
+    const outside = this.liveGrants(cbsdId).filter((g) => !allowed.some((a) => contains(a, { low: g.low_freq, high: g.high_freq })));
+    this.bus.event('info', 'admin', `Spectrum of ${cbsdId} limited to ${ranges.map(fmtRange).join(', ')}`
+      + (outside.length ? ` (${outside.length === 1 ? '1 grant outside it ends' : `${outside.length} grants outside it end`} at its next heartbeat)` : ''), cbsdId);
+  }
+
   terminateAll(cbsdId: string, reason: string, silentState: 'TERMINATED' | 'RELINQUISHED' = 'TERMINATED') {
     const live = this.liveGrants(cbsdId);
     for (const g of live) this.endGrant(g.grant_id, silentState, reason);
@@ -364,6 +383,12 @@ export class Engine {
     if (conflicts.length) return out(RC.GRANT_CONFLICT, conflicts.map((g) => g.grant_id), 'Overlaps an existing grant of this CBSD');
     if (live.length >= s.maxGrantsPerCbsd) return out(RC.INTERFERENCE, undefined, `CBSD already holds the maximum of ${s.maxGrantsPerCbsd} grants`);
 
+    // Operator spectrum limit for this CBSD
+    if (this.policy.outsideAllowed(view, range)) {
+      return out(RC.INTERFERENCE, undefined, `Requested spectrum is outside the spectrum allowed for this CBSD (${allowedText(view)})`,
+        this.suggestion(view, range));
+    }
+
     // PAL / PPA rules
     const { memberPpas, excludingPpas } = this.policy.palContext(view, range);
     let channelType: 'PAL' | 'GAA' = 'GAA';
@@ -521,6 +546,14 @@ export class Engine {
       this.endGrant(g.grant_id, 'TERMINATED', `${term.kind} ${term.name}`);
       this.bus.event('warn', 'grant', `Grant ${g.grant_id} TERMINATED (500): ${term.kind} ${term.name} active`, cbsd.cbsd_id, g.grant_id);
       return { ...base, grantId: g.grant_id, ...this.suggestion(view, range), response: this.rc(RC.TERMINATED_GRANT, undefined, `Protection active: ${term.kind} ${term.name}`) };
+    }
+
+    // Operator spectrum limit: a grant outside it ends, and the radio is told where it may go instead
+    if (this.policy.outsideAllowed(view, range)) {
+      const why = `Outside the spectrum allowed for this CBSD (${allowedText(view)})`;
+      this.endGrant(g.grant_id, 'TERMINATED', why);
+      this.bus.event('warn', 'grant', `Grant ${g.grant_id} TERMINATED (500): ${why}`, cbsd.cbsd_id, g.grant_id);
+      return { ...base, grantId: g.grant_id, ...this.suggestion(view, range), response: this.rc(RC.TERMINATED_GRANT, undefined, why) };
     }
 
     // Out of sync: CBSD believes it is AUTHORIZED but SAS has it GRANTED.
@@ -690,6 +723,10 @@ function policyName(oid: string): string {
   if (oid === WINNF_OID.ZONE) return 'ZONE';
   if (oid === WINNF_OID.FREQUENCY) return 'FREQUENCY';
   return oid;
+}
+
+function allowedText(view: CbsdView): string {
+  return (view.allowedRanges ?? []).map(fmtRange).join(', ');
 }
 
 export function fmtRange(r: Range): string {

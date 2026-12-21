@@ -142,6 +142,7 @@ export const COMPONENTS: SchemaRegistry = {
     certInfo: S.nullable(S.anyObj({ description: 'Client certificate the CBSD registered with.' })),
     approved: S.bool({ description: 'With setting manualApproval: an operator approved the registration.' }),
     transport: nstr, remoteAddr: nstr, eirpCapDbmMhz: S.nullable(S.num({ description: 'Operator EIRP cap (dBm/MHz).' })),
+    allowedRanges: S.nullable(S.arr(R({ low: S.hz(), high: S.hz() }), { description: 'Operator spectrum limit: the only spectrum this CBSD is offered or granted (Hz). Null: no limit.' })),
     pendingDeregister: S.bool({ description: 'The next request is answered with 105 DEREGISTER.' }), notes: nstr,
     regMeasConfig: strs, hbMeasConfig: strs, measRequired: S.anyObj(), lastMeasReport: S.nullable(S.any()),
     createdAt: int, registeredAt: nint, updatedAt: nint, lastSeen: nint, lastHeartbeatOk: nint,

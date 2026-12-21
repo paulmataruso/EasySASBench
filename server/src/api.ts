@@ -16,7 +16,7 @@ import { HttpError, Router, readBody, sendBuffer, sendJson } from './net/http.ts
 import { PRESETS } from './presets.ts';
 import { signCpiData } from './sas/cpi.ts';
 import { RC_NAME } from './sas/codes.ts';
-import { cbsdViewFromRow } from './sas/policy.ts';
+import { cbsdViewFromRow, checkAllowedRanges, storedRanges } from './sas/policy.ts';
 import { toRfc3339 } from './util/time.ts';
 import type { TileDownloader, TileStore } from './map/tiles.ts';
 import { MAX_DOWNLOAD_TILES, validateTemplate } from './map/tiles.ts';
@@ -159,7 +159,14 @@ export function buildApi(d: ApiDeps): Router {
     const b = await body();
     const c = db.get('SELECT * FROM cbsds WHERE cbsd_id = ?', params.id);
     if (!c) throw new HttpError(404, 'CBSD not found');
+    let allowed: ReturnType<typeof checkAllowedRanges> | null = null;
+    if ('allowedRanges' in b) {
+      const s = settings.get();
+      allowed = checkAllowedRanges(b.allowedRanges, { low: s.bandLowHz, high: s.bandHighHz });
+      if ('error' in allowed) throw new HttpError(400, `allowedRanges${allowed.at} ${allowed.error}`);
+    }
     if ('notes' in b) db.run('UPDATE cbsds SET notes = ? WHERE cbsd_id = ?', b.notes ?? null, params.id);
+    if (allowed && 'ranges' in allowed) engine.setAllowedRanges(params.id, allowed.ranges);
     if ('eirpCapDbmMhz' in b) db.run('UPDATE cbsds SET eirp_cap_dbm_mhz = ? WHERE cbsd_id = ?', b.eirpCapDbmMhz === null || b.eirpCapDbmMhz === '' ? null : Number(b.eirpCapDbmMhz), params.id);
     if ('regMeasConfig' in b) db.run('UPDATE cbsds SET reg_meas_config = ? WHERE cbsd_id = ?', JSON.stringify(b.regMeasConfig ?? []), params.id);
     if ('hbMeasConfig' in b) db.run('UPDATE cbsds SET meas_report_config = ? WHERE cbsd_id = ?', b.hbMeasConfig?.length ? JSON.stringify(b.hbMeasConfig) : null, params.id);
@@ -932,7 +939,7 @@ export function cbsdOut(c: Row, grants: Record<string, number>) {
     indoor: ip.indoorDeployment ?? null, eirpCapability: ip.eirpCapability ?? null, antennaGain: ip.antennaGain ?? null,
     measCapability: jparse(c.meas_capability, []), registration: jparse(c.registration, {}), effective: eff,
     certInfo: jparse(c.cert_info, null), approved: !!c.approved, transport: c.transport, remoteAddr: c.remote_addr,
-    eirpCapDbmMhz: c.eirp_cap_dbm_mhz, pendingDeregister: !!c.pending_deregister, notes: c.notes,
+    eirpCapDbmMhz: c.eirp_cap_dbm_mhz, allowedRanges: storedRanges(c.allowed_ranges), pendingDeregister: !!c.pending_deregister, notes: c.notes,
     regMeasConfig: jparse(c.reg_meas_config, []), hbMeasConfig: jparse(c.meas_report_config, []), measRequired: jparse(c.meas_required, {}),
     lastMeasReport: jparse(c.last_meas_report, null),
     createdAt: c.created_at, registeredAt: c.registered_at, updatedAt: c.updated_at, lastSeen: c.last_seen, lastHeartbeatOk: c.last_heartbeat_ok,

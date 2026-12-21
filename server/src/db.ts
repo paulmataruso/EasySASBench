@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS cbsds (
   transport        TEXT,
   remote_addr      TEXT,
   eirp_cap_dbm_mhz REAL,                    -- per-CBSD admin EIRP cap (dBm/MHz)
+  allowed_ranges   TEXT,                    -- per-CBSD admin spectrum limit: JSON [{low, high}] Hz, NULL = none
   pending_deregister INTEGER NOT NULL DEFAULT 0,
   meas_report_config TEXT,                  -- pending measReportConfig to send (JSON array)
   last_meas_report TEXT,
@@ -273,6 +274,7 @@ export class Db {
     // Columns added after a table first shipped.
     const has = (table: string, col: string) => (this.all(`PRAGMA table_info(${table})`) as Row[]).some((c) => c.name === col);
     if (!has('api_tokens', 'user_id')) this.sql.exec('ALTER TABLE api_tokens ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE');
+    if (!has('cbsds', 'allowed_ranges')) this.sql.exec('ALTER TABLE cbsds ADD COLUMN allowed_ranges TEXT');
   }
 
   all(q: string, ...p: any[]): Row[] {
