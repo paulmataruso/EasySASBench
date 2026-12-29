@@ -658,7 +658,7 @@ function SignTab() {
   };
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-2">
+    <div className="grid items-stretch gap-6 xl:grid-cols-2">
       <Module title="Sign installation data as a CPI">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void sign(); }}>
           <p className="text-sm text-ink-3">

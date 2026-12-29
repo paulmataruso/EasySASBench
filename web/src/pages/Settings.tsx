@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Plus, RefreshCw, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import { AudioLines, ClipboardCheck, Download, FlaskConical, type LucideIcon, Map, Network, Plus, RadioTower, RefreshCw, RotateCcw, Save, ScrollText, SlidersHorizontal, Trash2, Upload, Wrench } from 'lucide-react';
 import { api, download } from '../lib/api';
 import { useResource } from '../lib/live';
 import { useStatus } from '../lib/status';
@@ -11,17 +11,16 @@ import { Button, Input, Module, Note, PageHeader, Select, Switch, Tag, cx, useAc
 
 interface SettingsResp { settings: S; defaults: S; presets: Record<string, Preset>; profile: string | null; fromEnv: Record<string, string> }
 
-const SECTIONS = [
-  ['profiles', 'Profiles'],
-  ['listeners', 'Listeners & TLS'],
-  ['protocol', 'Protocol'],
-  ['registration', 'Registration policy'],
-  ['spectrum', 'Spectrum policy'],
-  ['harness', 'Test harness'],
-  ['map', 'Map'],
-  ['ui', 'Logs'],
-  ['maintenance', 'Maintenance'],
-] as const;
+// The settings' own vertical navbar: grouped sections, each with an icon. Scroll-spy highlights
+// the one you are looking at; clicking jumps to it.
+const NAV_GROUPS: Array<{ label: string; items: Array<[string, string, LucideIcon]> }> = [
+  { label: '', items: [['profiles', 'Profiles', SlidersHorizontal]] },
+  { label: 'Protocol', items: [['listeners', 'Listeners & TLS', Network], ['protocol', 'Protocol', RadioTower], ['registration', 'Registration policy', ClipboardCheck], ['spectrum', 'Spectrum policy', AudioLines]] },
+  { label: 'Testing', items: [['harness', 'Test harness', FlaskConical]] },
+  { label: 'Display', items: [['map', 'Map', Map], ['ui', 'Logs', ScrollText]] },
+  { label: 'System', items: [['maintenance', 'Maintenance', Wrench]] },
+];
+const SECTION_IDS = NAV_GROUPS.flatMap((g) => g.items.map(([id]) => id));
 
 const LISTENER_KEYS = ['sasHttpEnabled', 'sasHttpPort', 'sasHttpsEnabled', 'sasHttpsPort', 'tlsClientAuth', 'tlsMinVersion', 'tlsMaxVersion', 'tlsCipherPolicy', 'tlsCheckCrl'];
 
@@ -35,10 +34,21 @@ export function SettingsPage() {
   const dirty = useMemo(() => Object.keys(draft).filter((k) => JSON.stringify(draft[k]) !== JSON.stringify(server?.[k])), [draft, server]);
   const set = (k: string, v: any) => setDraft((d) => ({ ...d, [k]: v }));
 
-  // Deep links such as /settings#map: sections exist only once the settings have loaded.
+  // The settings navbar highlights the section in view; deep links such as /settings#map jump to it.
+  const [active, setActive] = useState<string>(() => (SECTION_IDS.includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'profiles'));
   const loaded = !!r.data;
   useEffect(() => {
-    if (loaded && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    if (!loaded) return;
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis[0]) setActive((vis[0].target as HTMLElement).id);
+      },
+      { rootMargin: '-96px 0px -65% 0px', threshold: 0 },
+    );
+    SECTION_IDS.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
   }, [loaded]);
 
   const save = () => run('save', async () => {
@@ -58,17 +68,34 @@ export function SettingsPage() {
   return (
     <div className="pb-20">
       <PageHeader title="Settings" sub="Saved changes take effect without restarting the SAS. Listener and TLS settings restart the SAS listeners (open connections drop); everything else applies from the next request." />
-      <div className="grid gap-6 lg:grid-cols-[180px_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
-          <ul className="sticky top-0 space-y-0.5">
-            {SECTIONS.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`} className="block rounded px-2.5 py-1.5 text-base text-ink-2 hover:bg-panel-3 hover:text-ink">{label}</a>
-              </li>
-            ))}
-          </ul>
+          <div className="sticky top-6 overflow-hidden rounded-lg border border-line bg-panel shadow-panel">
+            <div className="flex h-11 items-center border-b border-line px-4 text-2xs font-semibold uppercase tracking-[0.1em] text-ink-3">Settings</div>
+            <div className="p-2">
+              {NAV_GROUPS.map((g, gi) => (
+                <div key={gi} className={gi ? 'mt-1' : ''}>
+                  {g.label && <div className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-3/80">{g.label}</div>}
+                  {g.items.map(([id, label, Icon]) => {
+                    const on = active === id;
+                    return (
+                      <a
+                        key={id}
+                        href={`#${id}`}
+                        aria-current={on ? 'page' : undefined}
+                        className={cx('flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors', on ? 'bg-sel-soft font-medium text-ink' : 'text-ink-2 hover:bg-panel-3 hover:text-ink')}
+                      >
+                        <Icon className={cx('size-4 shrink-0', on ? 'text-sel-ink' : 'text-ink-3')} />
+                        <span className="truncate">{label}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
         </nav>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-6">
           <Profiles data={r.data} onApplied={() => { setDraft({}); void r.reload(); }} />
 
           <Module id="listeners" title="Listeners & TLS">

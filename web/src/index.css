@@ -1,168 +1,63 @@
-@import '@fontsource/barlow/400.css';
-@import '@fontsource/barlow/500.css';
-@import '@fontsource/barlow/600.css';
-@import '@fontsource/barlow/700.css';
-@import '@fontsource/barlow-condensed/500.css';
-@import '@fontsource/barlow-condensed/600.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Palette: anodized rack rail, aluminium ground, white panel faces; LED state colours; patch-cable identity colours. */
-:root {
-  color-scheme: light;
-  --rail: 20 24 31;
-  --rail-2: 30 35 45;
-  --rail-3: 44 51 63;
-  --rail-fg: 226 231 238;
-  --rail-mute: 139 150 166;
-  --rail-sel: 140 175 255;
-  --ground: 231 234 239;
-  --panel: 255 255 255;
-  --panel-2: 245 247 249;
-  --panel-3: 237 240 244;
-  --line: 218 223 230;
-  --line-strong: 186 194 205;
-  --ink: 19 25 33;
-  --ink-2: 60 71 87;
-  --ink-3: 90 102 118;
-  --sel: 36 87 197;
-  --sel-soft: 230 237 251;
-  --sel-ink: 29 69 160;
-  --ok: 30 160 84;
-  --ok-soft: 226 244 233;
-  --ok-ink: 17 106 54;
-  --warn: 226 152 16;
-  --warn-soft: 252 242 218;
-  --warn-ink: 128 80 0;
-  --bad: 220 52 60;
-  --bad-soft: 252 231 231;
-  --bad-ink: 166 28 36;
-  --info: 52 114 222;
-  --info-soft: 231 239 252;
-  --info-ink: 30 80 166;
-  --shadow: 15 20 30;
-  --led-off: 205 211 220;
-  --primary: 20 24 31;
-  --primary-hover: 44 51 63;
-  --primary-fg: 240 243 247;
-  /* T568-style patch cable colours: one identity colour per CBSD, reused in the band plan and the map. */
-  --p0: 232 113 28;
-  --p1: 47 158 68;
-  --p2: 23 114 198;
-  --p3: 141 90 43;
-  --p4: 92 107 122;
-  --p5: 123 79 214;
-  --p6: 214 51 108;
-  --p7: 15 148 136;
-  /* Text on a patch fill: whichever of white / ink clears 4.5:1 on that colour. */
-  --p0-fg: 19 25 33;
-  --p1-fg: 19 25 33;
-  --p2-fg: 255 255 255;
-  --p3-fg: 255 255 255;
-  --p4-fg: 255 255 255;
-  --p5-fg: 255 255 255;
-  --p6-fg: 255 255 255;
-  --p7-fg: 19 25 33;
-}
+/* SASBench adopts the Easy* design system (see EasyRMM/DESIGN.md): a calm, dense, flat
+   operator console. One restrained blue accent over cool-slate neutrals, four status tones
+   with soft fills, a navy sidebar, the system UI font at a 14px base, hairline shadows.
+   No web fonts. Tokens are semantic CSS custom properties, defined once per theme and
+   consumed through Tailwind (bg-panel, text-ink, border-line …) so both themes stay in step.
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --rail: 9 11 15;
-    --rail-2: 21 25 32;
-    --rail-3: 35 41 52;
-    --rail-fg: 226 231 238;
-    --rail-mute: 128 139 156;
-    --rail-sel: 140 175 255;
-    --ground: 18 21 28;
-    --panel: 24 28 36;
-    --panel-2: 29 34 43;
-    --panel-3: 33 39 49;
-    --line: 41 47 58;
-    --line-strong: 60 68 82;
-    --ink: 228 233 240;
-    --ink-2: 172 182 196;
-    --ink-3: 135 146 162;
-    --sel: 104 150 255;
-    --sel-soft: 30 42 70;
-    --sel-ink: 164 193 255;
-    --ok: 51 209 122;
-    --ok-soft: 17 46 32;
-    --ok-ink: 112 226 162;
-    --warn: 245 184 61;
-    --warn-soft: 50 39 14;
-    --warn-ink: 247 202 112;
-    --bad: 255 99 105;
-    --bad-soft: 58 22 25;
-    --bad-ink: 255 152 156;
-    --info: 98 152 255;
-    --info-soft: 22 36 64;
-    --info-ink: 152 187 255;
-    --shadow: 0 0 0;
-    --led-off: 52 59 72;
-    --primary: 222 228 236;
-    --primary-hover: 250 251 253;
-    --primary-fg: 14 17 22;
-    --p0: 245 136 56;
-    --p1: 72 190 96;
-    --p2: 64 154 238;
-    --p3: 184 128 76;
-    --p4: 140 154 170;
-    --p5: 156 118 240;
-    --p6: 240 86 140;
-    --p7: 40 190 176;
-    --p0-fg: 14 17 22;
-    --p1-fg: 14 17 22;
-    --p2-fg: 14 17 22;
-    --p3-fg: 14 17 22;
-    --p4-fg: 14 17 22;
-    --p5-fg: 14 17 22;
-    --p6-fg: 14 17 22;
-    --p7-fg: 14 17 22;
-  }
-}
+   SASBench additions (functional, domain-specific): status LEDs, the "changed since you
+   looked" ring, per-CBSD patch-cable identity colours (p0–p7), and the Leaflet map theming.
+   These carry real meaning on the wire and the band plan, so they stay — restyled to fit.
 
+   Token names here keep SASBench's own vocabulary; each maps to an Easy semantic role:
+     rail → sidebar (navy)   ground → canvas   panel → surface   panel-2 → raised
+     panel-3 → hover         ink → fg          ink-2 → muted     ink-3 → subtle
+     sel → accent            bad → danger      primary → accent (primary button) */
+
+/* Dark theme is the default (bare :root). Light and system are opt-in via data-theme. */
+:root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --rail: 9 11 15;
-  --rail-2: 21 25 32;
-  --rail-3: 35 41 52;
-  --rail-fg: 226 231 238;
-  --rail-mute: 128 139 156;
+  --rail: 8 11 18;            /* sidebar */
+  --rail-2: 23 32 51;         /* sidebar hover */
+  --rail-3: 37 49 69;         /* sidebar active / divider */
+  --rail-fg: 163 174 192;     /* sidebar-fg */
+  --rail-mute: 123 134 152;
   --rail-sel: 140 175 255;
-  --ground: 18 21 28;
-  --panel: 24 28 36;
-  --panel-2: 29 34 43;
-  --panel-3: 33 39 49;
-  --line: 41 47 58;
-  --line-strong: 60 68 82;
-  --ink: 228 233 240;
-  --ink-2: 172 182 196;
-  --ink-3: 135 146 162;
-  --sel: 104 150 255;
-  --sel-soft: 30 42 70;
-  --sel-ink: 164 193 255;
-  --ok: 51 209 122;
-  --ok-soft: 17 46 32;
-  --ok-ink: 112 226 162;
-  --warn: 245 184 61;
-  --warn-soft: 50 39 14;
-  --warn-ink: 247 202 112;
-  --bad: 255 99 105;
-  --bad-soft: 58 22 25;
-  --bad-ink: 255 152 156;
-  --info: 98 152 255;
-  --info-soft: 22 36 64;
-  --info-ink: 152 187 255;
+  --ground: 11 15 23;         /* canvas */
+  --panel: 18 24 36;          /* surface */
+  --panel-2: 23 30 44;        /* raised */
+  --panel-3: 28 36 51;        /* hover */
+  --line: 36 48 68;
+  --line-strong: 51 65 90;
+  --ink: 230 235 242;         /* fg */
+  --ink-2: 154 166 184;       /* muted */
+  --ink-3: 107 119 139;       /* subtle */
+  --sel: 79 140 255;          /* accent */
+  --sel-soft: 21 35 61;       /* accent-soft */
+  --sel-ink: 125 168 255;     /* accent text on a soft/accent surface */
+  --ok: 74 222 128;
+  --ok-soft: 18 41 29;
+  --ok-ink: 74 222 128;
+  --warn: 251 191 36;
+  --warn-soft: 45 36 16;
+  --warn-ink: 251 191 36;
+  --bad: 248 113 113;         /* danger */
+  --bad-soft: 47 21 23;
+  --bad-ink: 248 113 113;
+  --info: 34 211 238;
+  --info-soft: 15 42 49;
+  --info-ink: 34 211 238;
+  --neutral-soft: 30 38 53;
   --shadow: 0 0 0;
   --led-off: 52 59 72;
-  --primary: 222 228 236;
-  --primary-hover: 250 251 253;
-  --primary-fg: 14 17 22;
+  --primary: 79 140 255;      /* primary button = accent */
+  --primary-hover: 106 157 255;
+  --primary-fg: 6 16 31;
+  /* T568-style patch cable colours: one identity colour per CBSD, reused in the band plan and the map. */
   --p0: 245 136 56;
   --p1: 72 190 96;
   --p2: 64 154 238;
@@ -179,6 +74,123 @@
   --p5-fg: 14 17 22;
   --p6-fg: 14 17 22;
   --p7-fg: 14 17 22;
+}
+
+/* Light theme ---------------------------------------------------------------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --rail: 15 23 42;           /* navy sidebar in both themes */
+  --rail-2: 30 41 59;
+  --rail-3: 37 49 69;
+  --rail-fg: 203 213 225;
+  --rail-mute: 148 163 184;
+  --rail-sel: 140 175 255;
+  --ground: 244 246 249;      /* canvas */
+  --panel: 255 255 255;       /* surface */
+  --panel-2: 248 250 252;     /* raised */
+  --panel-3: 238 242 247;     /* hover */
+  --line: 221 227 234;
+  --line-strong: 197 206 217;
+  --ink: 15 23 42;            /* fg */
+  --ink-2: 91 102 120;        /* muted */
+  --ink-3: 138 148 166;       /* subtle */
+  --sel: 37 99 235;           /* accent */
+  --sel-soft: 231 239 255;    /* accent-soft */
+  --sel-ink: 37 99 235;
+  --ok: 21 128 61;
+  --ok-soft: 227 246 234;
+  --ok-ink: 21 128 61;
+  --warn: 180 83 9;
+  --warn-soft: 253 241 223;
+  --warn-ink: 180 83 9;
+  --bad: 198 40 40;           /* danger */
+  --bad-soft: 253 232 232;
+  --bad-ink: 198 40 40;
+  --info: 14 116 144;
+  --info-soft: 224 244 248;
+  --info-ink: 14 116 144;
+  --neutral-soft: 237 240 244;
+  --shadow: 16 24 40;
+  --led-off: 205 211 220;
+  --primary: 37 99 235;       /* primary button = accent */
+  --primary-hover: 29 78 216;
+  --primary-fg: 255 255 255;
+  --p0: 232 113 28;
+  --p1: 47 158 68;
+  --p2: 23 114 198;
+  --p3: 141 90 43;
+  --p4: 92 107 122;
+  --p5: 123 79 214;
+  --p6: 214 51 108;
+  --p7: 15 148 136;
+  --p0-fg: 19 25 33;
+  --p1-fg: 19 25 33;
+  --p2-fg: 255 255 255;
+  --p3-fg: 255 255 255;
+  --p4-fg: 255 255 255;
+  --p5-fg: 255 255 255;
+  --p6-fg: 255 255 255;
+  --p7-fg: 19 25 33;
+}
+
+/* "System" follows the OS; it resolves to the light theme only when the OS prefers light.
+   With no preference set it stays on the default dark theme above. */
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    color-scheme: light;
+    --rail: 15 23 42;
+    --rail-2: 30 41 59;
+    --rail-3: 37 49 69;
+    --rail-fg: 203 213 225;
+    --rail-mute: 148 163 184;
+    --rail-sel: 140 175 255;
+    --ground: 244 246 249;
+    --panel: 255 255 255;
+    --panel-2: 248 250 252;
+    --panel-3: 238 242 247;
+    --line: 221 227 234;
+    --line-strong: 197 206 217;
+    --ink: 15 23 42;
+    --ink-2: 91 102 120;
+    --ink-3: 138 148 166;
+    --sel: 37 99 235;
+    --sel-soft: 231 239 255;
+    --sel-ink: 37 99 235;
+    --ok: 21 128 61;
+    --ok-soft: 227 246 234;
+    --ok-ink: 21 128 61;
+    --warn: 180 83 9;
+    --warn-soft: 253 241 223;
+    --warn-ink: 180 83 9;
+    --bad: 198 40 40;
+    --bad-soft: 253 232 232;
+    --bad-ink: 198 40 40;
+    --info: 14 116 144;
+    --info-soft: 224 244 248;
+    --info-ink: 14 116 144;
+    --neutral-soft: 237 240 244;
+    --shadow: 16 24 40;
+    --led-off: 205 211 220;
+    --primary: 37 99 235;
+    --primary-hover: 29 78 216;
+    --primary-fg: 255 255 255;
+    --p0: 232 113 28;
+    --p1: 47 158 68;
+    --p2: 23 114 198;
+    --p3: 141 90 43;
+    --p4: 92 107 122;
+    --p5: 123 79 214;
+    --p6: 214 51 108;
+    --p7: 15 148 136;
+    --p0-fg: 19 25 33;
+    --p1-fg: 19 25 33;
+    --p2-fg: 255 255 255;
+    --p3-fg: 255 255 255;
+    --p4-fg: 255 255 255;
+    --p5-fg: 255 255 255;
+    --p6-fg: 255 255 255;
+    --p7-fg: 19 25 33;
+  }
 }
 
 @layer base {
@@ -198,7 +210,7 @@
   }
   :focus-visible {
     outline: 2px solid rgb(var(--sel));
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
   a {
     text-underline-offset: 3px;
@@ -209,11 +221,15 @@
   .font-mono {
     font-feature-settings: 'zero' 1, 'tnum' 1;
   }
+  kbd {
+    @apply rounded-sm border border-line bg-panel-2 px-1 font-mono text-2xs text-ink-2;
+    border-bottom-width: 2px;
+  }
   input::placeholder,
   textarea::placeholder {
     color: rgb(var(--ink-3));
   }
-  /* On the rail the selection blue is too dark to see; its lighter rail tint carries focus. */
+  /* On the navy rail the accent blue is too dark to see; its lighter rail tint carries focus. */
   .on-rail :focus-visible {
     outline-color: rgb(var(--rail-sel));
   }
@@ -236,29 +252,36 @@
 }
 
 @layer components {
-  /* Silkscreen legend: the small condensed caps printed on rack front panels. */
+  /* Small uppercase label (table heads, section labels, key-value terms). Easy's table-head
+     treatment: system font, 12px semibold, muted, slight tracking — not condensed silkscreen. */
   .silk {
-    @apply font-label text-2xs font-semibold uppercase tracking-[0.09em] text-ink-3;
+    @apply text-2xs font-semibold uppercase tracking-[0.06em] text-ink-3;
   }
   .num {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Inputs, selects and textareas: surface fill, line border, 6px radius, 34px tall so
+     toolbar fields line up with medium buttons; accent ring on focus. */
   .field {
-    @apply block w-full rounded border border-line-strong bg-panel px-2 py-[5px] text-base text-ink transition-colors duration-150;
+    @apply block w-full rounded-md border border-line bg-panel px-3 py-2 text-base text-ink transition-colors duration-150;
+    min-height: 2.25rem;
   }
   .field:hover:not(:disabled):not(:focus) {
-    @apply border-ink-3;
+    @apply border-line-strong;
   }
   .field:focus {
     @apply border-sel outline-none;
-    box-shadow: 0 0 0 3px rgb(var(--sel) / 0.18);
+    box-shadow: 0 0 0 2px rgb(var(--sel) / 0.3);
   }
   .field:disabled {
     @apply cursor-not-allowed bg-panel-2 text-ink-3;
   }
   .field[aria-invalid='true'] {
     @apply border-bad;
+  }
+  .field[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 2px rgb(var(--bad) / 0.3);
   }
   select.field {
     @apply appearance-none pr-7;
@@ -267,15 +290,15 @@
     background-position: right 9px center;
   }
 
-  /* Data tables: hairline rules, dense rows (the 1U rhythm), sticky silkscreen headers. */
+  /* Data tables: hairline rules, dense rows, sticky uppercase heads on the raised tone. */
   .dtable {
     @apply w-full border-collapse text-sm;
   }
   .dtable th {
-    @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-panel-2 px-3 py-[7px] text-left font-label text-2xs font-semibold uppercase tracking-[0.09em] text-ink-3;
+    @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-panel px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.05em] text-ink-3;
   }
   .dtable td {
-    @apply h-9 border-b border-line px-3 py-1 align-middle;
+    @apply h-[52px] border-b border-line px-4 py-2.5 align-middle;
   }
   .dtable tbody tr {
     @apply transition-colors duration-100;
@@ -285,6 +308,9 @@
   }
   .dtable tbody tr[aria-selected='true'] {
     @apply bg-sel-soft;
+  }
+  .dtable tbody tr:focus-within {
+    @apply bg-panel-3/70;
   }
   .dtable tbody tr:last-child td {
     @apply border-b-0;
@@ -307,7 +333,7 @@
   }
 }
 
-/* Status LEDs ---------------------------------------------------------------- */
+/* Status LEDs (SASBench addition) ------------------------------------------- */
 .led {
   display: inline-block;
   flex: none;
@@ -348,7 +374,7 @@
   }
 }
 
-/* "Changed since you looked": a hollow selection-blue ring, so amber stays an LED meaning. */
+/* "Changed since you looked": a hollow accent ring, so amber stays an LED meaning. */
 .changed-mark {
   display: inline-block;
   flex: none;
@@ -369,7 +395,7 @@
   background: linear-gradient(90deg, rgb(var(--panel-3)) 0%, rgb(var(--line) / 0.7) 50%, rgb(var(--panel-3)) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 @keyframes shimmer {
   to {
@@ -440,11 +466,12 @@
   line-height: 18px;
 }
 /* Raster tiles are light by design; "darken" inverts them in the dark theme (Settings → Map). */
-[data-theme='dark'] .map-darken .leaflet-tile-pane {
+[data-theme='dark'] .map-darken .leaflet-tile-pane,
+:root:not([data-theme='light']):not([data-theme='system']) .map-darken .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .map-darken .leaflet-tile-pane {
+  :root[data-theme='system'] .map-darken .leaflet-tile-pane {
     filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
   }
 }

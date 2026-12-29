@@ -147,7 +147,7 @@ export function ConsolePage() {
     <div>
       <PageHeader title="Request console" sub="Send SAS–CBSD protocol requests straight into the engine, as a radio would. Exchanges are logged on the wire log as transport INTERNAL; certificate checks do not apply here." />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-stretch gap-6 xl:grid-cols-2">
         <Module
           title="Request"
           actions={(

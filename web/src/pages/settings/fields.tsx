@@ -38,7 +38,7 @@ export function Num(p: FProps & { k: string; label: string; min?: number; max?: 
   return (
     <Field
       label={<>{p.label}{changedMark(p, p.k)}</>}
-      hint={p.fromEnv ? <>Set by <span className="font-mono">{p.fromEnv}</span> in .env, which applies when SASBench starts (<span className="font-mono">docker compose up -d</span>).</> : p.hint}
+      hint={p.fromEnv ? <>Set by <span className="font-mono">{p.fromEnv}</span> in .env, which applies when EasySASBench starts (<span className="font-mono">docker compose up -d</span>).</> : p.hint}
       error={bad ? `Enter a number${p.min !== undefined ? ` ≥ ${p.min}` : ''}${p.max !== undefined ? ` and ≤ ${p.max}` : ''}` : null}
     >
       <Input

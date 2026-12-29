@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Pause, Play, RadioTower, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowRight, Pause, Play, RadioTower, ShieldCheck, Ticket, TriangleAlert } from 'lucide-react';
 import { useLiveMessages, useNow, useResource } from '../lib/live';
 import { lanFirst, useStatus } from '../lib/status';
 import { useChangeMarks } from '../lib/follow';
@@ -8,7 +8,7 @@ import { ago, clock, dur, mhz } from '../lib/format';
 import type { Cbsd, Grant, MessageRow } from '../lib/types';
 import { BandStrip, CbsdName, CbsdRack, groupGrants, useHeartbeatPulses } from '../components/rack';
 import { MessageDrawer, isErrorRow, normMsg, type WireRow } from '../components/message';
-import { Button, CodeTag, CopyButton, Empty, HttpTag, Led, Module, SkeletonRows, Tag, cx } from '../components/ui';
+import { Button, CodeTag, CopyButton, Empty, HttpTag, Led, Module, SkeletonRows, StatTile, Tag, cx } from '../components/ui';
 
 export function OverviewPage() {
   const { data: s } = useStatus();
@@ -28,12 +28,13 @@ export function OverviewPage() {
   const authorized = active.filter((g) => g.state === 'AUTHORIZED' && !g.suspended);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="sr-only">Overview</h1>
+      <StatTiles />
       <Endpoints />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-stretch 2xl:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-stretch 2xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="min-w-0 space-y-6">
           <Module
             title="CBSD rack"
             meta={s ? <span className="num">{s.counts.cbsdsRegistered} registered{s.counts.cbsdsPending ? ` · ${s.counts.cbsdsPending} pending` : ''} · {s.counts.cbsdsTotal} known</span> : null}
@@ -63,6 +64,36 @@ export function OverviewPage() {
   );
 }
 
+/** The dashboard's KPI row: the headline numbers of the SAS at a glance. */
+function StatTiles() {
+  const { data: s } = useStatus();
+  if (!s) return <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <div key={i} className="skeleton h-[92px] rounded-lg" />)}</div>;
+  const g = s.counts.grantsByState;
+  const errors = s.counts.errorsLastHour;
+  const prot = s.counts.activeProtections;
+  return (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <StatTile
+        label="Registered CBSDs" value={s.counts.cbsdsRegistered} icon={RadioTower}
+        sub={<Link to="/cbsds" className="text-sel-ink hover:underline">{s.counts.cbsdsTotal} known{s.counts.cbsdsPending ? ` · ${s.counts.cbsdsPending} pending` : ''}</Link>}
+      />
+      <StatTile
+        label="Authorized grants" value={g.AUTHORIZED ?? 0} icon={Ticket}
+        sub={<Link to="/grants" className="text-sel-ink hover:underline">{g.GRANTED ?? 0} granted · {s.counts.authorizedMHz} MHz</Link>}
+      />
+      <StatTile label="Requests / hour" value={s.counts.messagesLastHour} icon={Activity} sub={<Link to="/messages" className="text-sel-ink hover:underline">Wire log</Link>} />
+      <StatTile
+        label="Errors / hour" value={errors} tone={errors ? 'warn' : undefined} icon={TriangleAlert}
+        sub={errors ? <Link to="/messages?errors=1" className="text-warn-ink hover:underline">View errors</Link> : 'None'}
+      />
+      <StatTile
+        label="Active protections" value={prot} tone={prot ? 'warn' : undefined} icon={ShieldCheck}
+        sub={prot ? <Link to="/spectrum" className="text-warn-ink hover:underline">On the band</Link> : 'None'}
+      />
+    </div>
+  );
+}
+
 function Endpoints() {
   const { data: s } = useStatus();
   if (!s) return <Module title="Point radios at"><div className="skeleton h-14" /></Module>;
@@ -75,7 +106,7 @@ function Endpoints() {
     <Module
       title="Point radios at"
       actions={<Button size="sm" icon={ShieldCheck} onClick={() => navigate('/certificates')}>Radio certificates</Button>}
-      bodyClass="grid gap-x-8 gap-y-3 p-3 lg:grid-cols-2"
+      bodyClass="grid gap-x-10 gap-y-4 p-4 lg:p-5 lg:grid-cols-2"
     >
       <EndpointGroup
         label="HTTPS"
@@ -251,19 +282,15 @@ function StateReadout() {
   if (!s) return <div className="skeleton h-24" />;
   const g = s.counts.grantsByState;
   const line = (k: string, v: ReactNode, tone?: 'warn' | 'bad', to?: string) => (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1">
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-2.5">
       {to ? <Link to={to} className="text-sm text-ink-2 underline decoration-line-strong hover:text-ink hover:decoration-ink-3">{k}</Link> : <span className="text-sm text-ink-2">{k}</span>}
       <span className={cx('num font-mono text-sm', tone === 'bad' ? 'text-bad-ink' : tone === 'warn' ? 'text-warn-ink' : 'text-ink')}>{v}</span>
     </div>
   );
   return (
     <div>
-      <div className="grid gap-x-6 sm:grid-cols-2 2xl:grid-cols-3">
-        {line('Grants authorized / granted', `${g.AUTHORIZED ?? 0} / ${g.GRANTED ?? 0}`)}
+      <div className="grid gap-x-8 sm:grid-cols-2 2xl:grid-cols-3">
         {line('Grants ended (term · relinq · exp)', `${g.TERMINATED ?? 0} · ${g.RELINQUISHED ?? 0} · ${g.EXPIRED ?? 0}`)}
-        {line('Requests last hour', s.counts.messagesLastHour)}
-        {line('Error responses last hour', s.counts.errorsLastHour, s.counts.errorsLastHour ? 'warn' : undefined, s.counts.errorsLastHour ? '/messages?errors=1' : undefined)}
-        {line('Active protections', s.counts.activeProtections, s.counts.activeProtections ? 'warn' : undefined, s.counts.activeProtections ? '/spectrum' : undefined)}
         {line('PPAs', s.counts.ppas)}
         {line('Fault rules armed', s.counts.faultRules, s.counts.faultRules ? 'warn' : undefined, s.counts.faultRules ? '/faults' : undefined)}
         {line('Terrain tiles (HAAT)', s.terrain.tiles ? s.terrain.tiles : 'none', s.terrain.tiles ? undefined : 'warn')}

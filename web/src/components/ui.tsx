@@ -40,8 +40,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cx(
         'inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded border font-medium transition-[background-color,border-color,color,filter] duration-150',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' ? 'h-7 px-2 text-sm' : 'h-8 px-3 text-base',
-        !children && (size === 'sm' ? 'w-7 px-0' : 'w-8 px-0'),
+        size === 'sm' ? 'h-8 px-3 text-sm' : 'h-9 px-4 text-base',
+        !children && (size === 'sm' ? 'w-8 px-0' : 'w-9 px-0'),
         VARIANTS[variant],
         className,
       )}
@@ -177,32 +177,48 @@ export function Module({ title, actions, children, className, bodyClass, id, met
   title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; id?: string; meta?: ReactNode;
 }) {
   return (
-    <section id={id} className={cx('flex min-w-0 flex-col rounded border border-line bg-panel shadow-panel', className)}>
+    <section id={id} className={cx('flex min-w-0 flex-col rounded-lg border border-line bg-panel shadow-panel', className)}>
       {title !== undefined && (
-        <header className="flex min-h-[34px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-panel-2 px-3 py-1">
-          <h2 className="silk text-xs text-ink-2">{title}</h2>
-          {meta ? <div className="text-xs text-ink-3">{meta}</div> : null}
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</div>
+        <header className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3">
+          <h2 className="text-md font-semibold text-ink">{title}</h2>
+          {meta ? <div className="num text-sm text-ink-3">{meta}</div> : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
         </header>
       )}
-      <div className={cx('min-h-0 flex-1', bodyClass ?? 'p-3')}>{children}</div>
+      <div className={cx('min-h-0 flex-1', bodyClass ?? 'p-4 lg:p-5')}>{children}</div>
     </section>
   );
 }
 
 /** A form column beside a list (stacked on narrow screens). */
 export function TwoUp({ form, list }: { form: ReactNode; list: ReactNode }) {
-  return <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">{form}{list}</div>;
+  return <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">{form}{list}</div>;
 }
 
 export function PageHeader({ title, children, sub }: { title: ReactNode; children?: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+    <div className="mb-6 flex flex-wrap items-end gap-x-4 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-[-0.01em] text-ink">{title}</h1>
-        {sub ? <p className="mt-0.5 max-w-[80ch] text-sm text-ink-3">{sub}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+        {sub ? <p className="mt-1 max-w-[80ch] text-sm text-ink-2">{sub}</p> : null}
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** An Easy-style KPI tile: a quiet label, a big tabular value, and an optional sub-line or link. */
+export function StatTile({ label, value, icon: Icon, sub, tone, className }: {
+  label: ReactNode; value: ReactNode; icon?: LucideIcon; sub?: ReactNode; tone?: 'warn' | 'bad' | 'ok'; className?: string;
+}) {
+  return (
+    <div className={cx('rounded-lg border border-line bg-panel p-4 shadow-panel', className)}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-sm font-medium text-ink-2">{label}</span>
+        {Icon ? <Icon className="size-4 flex-none text-ink-3" strokeWidth={1.75} aria-hidden /> : null}
+      </div>
+      <div className={cx('num mt-2 text-2xl font-semibold leading-none', tone === 'bad' ? 'text-bad-ink' : tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink')}>{value}</div>
+      {sub ? <div className="mt-1.5 text-sm text-ink-3">{sub}</div> : null}
     </div>
   );
 }
@@ -282,7 +298,7 @@ const TAG_TONES: Record<Tone, string> = {
 
 export function Tag({ tone = 'off', children, className, title, mono }: { tone?: Tone; children: ReactNode; className?: string; title?: string; mono?: boolean }) {
   return (
-    <span title={title} className={cx('inline-flex h-[20px] items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 text-xs font-medium', mono ? 'font-mono text-2xs' : 'font-label tracking-[0.04em]', TAG_TONES[tone], className)}>
+    <span title={title} className={cx('inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium', mono ? 'font-mono text-2xs' : '', TAG_TONES[tone], className)}>
       {children}
     </span>
   );
@@ -523,7 +539,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           e.preventDefault();
           close(false);
         }}
-        className="w-[min(440px,calc(100vw-32px))] rounded-md border border-line bg-panel p-0 text-ink shadow-pop backdrop:bg-rail/40"
+        className="w-[min(440px,calc(100vw-32px))] rounded-xl border border-line bg-panel p-0 text-ink shadow-pop backdrop:bg-rail/40"
       >
         {state && (
           <form

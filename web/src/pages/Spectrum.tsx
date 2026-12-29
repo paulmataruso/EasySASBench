@@ -46,7 +46,7 @@ export function SpectrumPage() {
               )}
             </Module>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
               <Module
                 title="Map"
                 bodyClass="p-0 min-h-[440px] flex flex-col"

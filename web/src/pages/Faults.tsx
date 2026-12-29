@@ -188,7 +188,7 @@ export function FaultsPage() {
         </Note>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+      <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Module
           title="Rules"
           meta={rules.length ? `${rules.length} total · ${armed} armed` : undefined}

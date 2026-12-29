@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, LogIn } from 'lucide-react';
 import { api } from '../lib/api';
-import { RackMark } from '../components/brand';
+import { BrandName, LogoMark } from '../components/brand';
 import { Button, CopyButton, ErrorNote, Field, Input, Note } from '../components/ui';
 
 /** The sign-in form, shown instead of the console until there is a session. */
@@ -20,7 +20,7 @@ export function SignInPage({ note, onSignedIn }: { note?: string; onSignedIn: ()
   const pwRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = 'Sign in · SASBench';
+    document.title = 'Sign in · EasySASBench';
     (username ? pwRef : userRef).current?.focus();
     // Focus once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,21 +50,23 @@ export function SignInPage({ note, onSignedIn }: { note?: string; onSignedIn: ()
   return (
     <main className="flex min-h-dvh items-center justify-center bg-ground px-4 py-10">
       <div className="w-full max-w-[380px]">
-        <img src="/company-logo.png" alt="DHI Technical Services LLC, Managed Service Provider" width={900} height={120} className="mb-6 h-auto w-full" />
-        <div className="on-rail flex items-center gap-2.5 rounded-t border border-b-0 border-rail-3 bg-rail px-4 py-3">
-          <RackMark />
-          <span className="text-md font-semibold tracking-[-0.01em] text-white">SASBench</span>
-          <span className="ml-auto font-label text-2xs font-semibold uppercase tracking-[0.12em] text-rail-mute">CBRS lab SAS</span>
+        <div className="mb-7 flex flex-col items-center gap-3 text-center">
+          <LogoMark className="size-14" />
+          <BrandName className="text-[28px] leading-none" />
+          <span className="text-2xs font-semibold uppercase tracking-[0.14em] text-ink-3">CBRS lab SAS</span>
         </div>
-        <div className="rounded-b border border-line bg-panel shadow-panel">
+        <div className="rounded-lg border border-line bg-panel shadow-panel">
           <form
-            className="space-y-4 px-5 pb-5 pt-4"
+            className="space-y-4 p-5"
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
             }}
           >
-            <h1 className="text-lg font-semibold text-ink">Sign in</h1>
+            <div>
+              <h1 className="text-lg font-semibold text-ink">Sign in</h1>
+              <p className="mt-1 text-sm text-ink-2">Use your EasySASBench operator account.</p>
+            </div>
             {note && <Note tone="warn">{note}</Note>}
             <Field label="User name">
               <Input ref={userRef} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} className="w-full" />
@@ -89,7 +91,7 @@ function ForgotPassword({ username }: { username: string }) {
   const command = `docker exec sasbench node server/src/tools/reset-password.ts ${user}`;
   return (
     <details className="group border-t border-line">
-      <summary className="flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-b px-5 focus-visible:outline-offset-[-2px] group-open:rounded-none text-sm text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-b-lg px-5 focus-visible:outline-offset-[-2px] group-open:rounded-none text-sm text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-3.5 text-ink-3 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
         Forgot your password?
       </summary>

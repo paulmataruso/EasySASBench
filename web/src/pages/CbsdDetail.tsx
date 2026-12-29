@@ -196,7 +196,7 @@ export function CbsdDetailPage({ id }: { id: string }) {
 
       {live}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Module title="Registration" meta={d.registeredAt ? `registered ${clock(d.registeredAt, true)}` : 'never registered successfully'}>
           <div className="space-y-4">
             <RegBlock title="Identity" rows={[

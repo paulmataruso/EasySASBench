@@ -10,7 +10,7 @@ import { FollowProvider, useFollow } from './lib/follow';
 import { StatusProvider, useStatus, PROFILE_LABEL } from './lib/status';
 import { ConfirmProvider, ToastProvider, Led, Segmented, Select, Tag, cx, useModalFocus } from './components/ui';
 import { CbsdName } from './components/rack';
-import { RackMark } from './components/brand';
+import { BrandName, LogoMark } from './components/brand';
 import { setCbsdNames, setPatchOrder } from './lib/format';
 import type { Cbsd } from './lib/types';
 import { OverviewPage } from './pages/Overview';
@@ -121,9 +121,9 @@ function Shell() {
   }, [cbsds.data]);
   useEffect(() => setMenu(false), [path]);
   const menuRef = useModalFocus(menu, () => setMenu(false));
-  const title = NAV.flatMap((g) => g.items).find((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to)))?.label ?? OTHER_TITLES[path] ?? 'SASBench';
+  const title = NAV.flatMap((g) => g.items).find((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to)))?.label ?? OTHER_TITLES[path] ?? 'EasySASBench';
   useEffect(() => {
-    document.title = `${title} · SASBench`;
+    document.title = `${title} · EasySASBench`;
   }, [title]);
 
   return (
@@ -151,7 +151,7 @@ function Shell() {
         <TopBar onMenu={() => setMenu(true)} title={title} cbsds={cbsds.data ?? []} />
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
           <DefaultPasswordBar />
-          <div className="mx-auto max-w-[1680px] p-4 lg:px-6 lg:py-5">{route(path)}</div>
+          <div className="mx-auto max-w-[1680px] px-5 py-6 lg:px-8 lg:py-7">{route(path)}</div>
         </main>
       </div>
     </div>
@@ -165,10 +165,10 @@ function Rail({ className, expanded, onClose }: { className?: string; expanded?:
   const l = s?.listeners;
   const full = expanded ? '' : 'hidden lg:inline';
   return (
-    <nav aria-label="Main" className={cx('on-rail h-full flex-none flex-col bg-rail text-rail-fg', expanded ? '' : 'w-14 lg:w-[216px]', className)}>
-      <div className="flex h-12 items-center gap-2.5 border-b border-rail-3 px-[15px]">
-        <RackMark />
-        <span className={cx('whitespace-nowrap text-md font-semibold tracking-[-0.01em] text-white', full)}>SASBench</span>
+    <nav aria-label="Main" className={cx('on-rail h-full flex-none flex-col bg-rail text-rail-fg', expanded ? '' : 'w-16 lg:w-[240px]', className)}>
+      <div className="flex h-14 items-center gap-2.5 border-b border-rail-3 px-4">
+        <LogoMark className="size-8" />
+        <BrandName onDark className={cx('text-lg', full)} />
         {onClose && (
           <button type="button" onClick={onClose} className="ml-auto text-rail-mute hover:text-white" aria-label="Close menu">
             <X className="size-4" />
@@ -177,8 +177,8 @@ function Rail({ className, expanded, onClose }: { className?: string; expanded?:
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
         {NAV.map((g) => (
-          <div key={g.group} className="mb-2">
-            <div className={cx('px-[18px] pb-1 pt-2 font-label text-2xs font-semibold uppercase tracking-[0.12em] text-rail-mute', full)}>{g.group}</div>
+          <div key={g.group} className="mb-3">
+            <div className={cx('px-3 pb-1.5 pt-3 text-2xs font-semibold uppercase tracking-[0.1em] text-rail-mute', full)}>{g.group}</div>
             <div className={cx('mx-3 my-1 border-t border-rail-3', expanded ? 'hidden' : 'lg:hidden')} />
             <ul>
               {g.items.filter((it) => !it.adminOnly || isAdmin).map((it) => {
@@ -191,11 +191,11 @@ function Rail({ className, expanded, onClose }: { className?: string; expanded?:
                       title={it.label}
                       aria-current={active ? 'page' : undefined}
                       className={cx(
-                        'group flex h-8 items-center gap-2.5 rounded px-2.5 text-base transition-colors duration-150',
-                        active ? 'bg-rail-3 text-white' : 'text-rail-fg/80 hover:bg-rail-2 hover:text-white',
+                        'group flex h-9 items-center gap-3 rounded-md px-3 text-base transition-colors duration-150',
+                        active ? 'bg-rail-3 font-medium text-white' : 'text-rail-fg/80 hover:bg-rail-2 hover:text-white',
                       )}
                     >
-                      <it.icon className={cx('size-4 flex-none', active ? 'text-rail-sel' : 'text-rail-mute group-hover:text-rail-fg')} strokeWidth={1.75} aria-hidden />
+                      <it.icon className={cx('size-[18px] flex-none', active ? 'text-rail-sel' : 'text-rail-mute group-hover:text-rail-fg')} strokeWidth={1.75} aria-hidden />
                       <span className={cx('truncate', full)}>{it.label}</span>
                       {badge ? <span className={cx('num ml-auto text-xs', active ? 'text-rail-fg/80' : 'text-rail-mute', full)}>{badge}</span> : null}
                     </Link>
@@ -237,7 +237,7 @@ function TopBar({ onMenu, title, cbsds }: { onMenu: () => void; title: string; c
   const { followed, setFollowed } = useFollow();
   const profile = s?.profile ? PROFILE_LABEL[s.profile] ?? s.profile : 'Custom settings';
   return (
-    <header className="flex h-12 flex-none items-center gap-3 border-b border-line bg-panel px-3 lg:px-6">
+    <header className="flex h-14 flex-none items-center gap-3 border-b border-line bg-panel px-4 lg:px-8">
       <button type="button" onClick={onMenu} className="-ml-1 rounded p-1.5 text-ink-2 hover:bg-panel-3 md:hidden" aria-label="Open menu" aria-haspopup="dialog">
         <Menu className="size-5" />
       </button>
@@ -373,15 +373,15 @@ function DefaultPasswordBar() {
 function ThemeToggle() {
   const [theme, setTheme] = useState<string>(() => {
     try {
-      return localStorage.getItem('sas.theme') ?? 'system';
+      // Dark is the default (Easy* is dark-first); light and system are opt-in.
+      return localStorage.getItem('sas.theme') ?? 'dark';
     } catch {
-      return 'system';
+      return 'dark';
     }
   });
   const apply = (t: string) => {
     setTheme(t);
-    if (t === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.theme = t;
     try {
       localStorage.setItem('sas.theme', t);
     } catch { /* storage unavailable */ }
