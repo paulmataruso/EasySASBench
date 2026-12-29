@@ -2,13 +2,13 @@
 
 <img src="docs/assets/logo.svg" width="88" height="88" alt="">
 
-# SASBench
+# EasySASBench
 
 **A lab Spectrum Access System for testing CBRS radios.**
 
 Register, grant and heartbeat real CBSDs on your bench, see exactly what the radio and the SAS say to each other,<br>and make the SAS answer the way your test needs.
 
-[![CI](https://github.com/paulmataruso/SASBench/actions/workflows/ci.yml/badge.svg)](https://github.com/paulmataruso/SASBench/actions/workflows/ci.yml)
+[![CI](https://github.com/paulmataruso/EasySASBench/actions/workflows/ci.yml/badge.svg)](https://github.com/paulmataruso/EasySASBench/actions/workflows/ci.yml)
 [![WINNF-TS-0016 v1.2](https://img.shields.io/badge/WINNF--TS--0016-v1.2-2457c5)](docs/GUIDE.md#what-the-sas-can-do)
 [![WINNF-TS-0065](https://img.shields.io/badge/WINNF--TS--0065-TLS_profile-2457c5)](docs/GUIDE.md#tls-behaviour-winnf-ts-0065)
 [![Docker](https://img.shields.io/badge/Docker-one_container-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md)
@@ -21,14 +21,14 @@ Register, grant and heartbeat real CBSDs on your bench, see exactly what the rad
 
 <br>
 
-<img src="docs/screenshots/overview.png" alt="SASBench Overview page with a Nokia BBU registered: the SAS URLs, the CBSD rack with REG, GNT and HB LEDs and the transmit window, band occupancy, SAS state and the live wire feed">
+<img src="docs/screenshots/overview.png" alt="EasySASBench Overview page with a Nokia BBU registered: the SAS URLs, the CBSD rack with REG, GNT and HB LEDs and the transmit window, band occupancy, SAS state and the live wire feed">
 
 > [!IMPORTANT]
-> SASBench is a test tool, not a certified SAS. It has no FCC or Wireless Innovation Forum certification and must not be used to authorize transmissions outside a controlled test environment.
+> EasySASBench is a test tool, not a certified SAS. It has no FCC or Wireless Innovation Forum certification and must not be used to authorize transmissions outside a controlled test environment.
 
-## Why SASBench
+## Why EasySASBench
 
-Commercial SAS services give a lab little visibility and no control. Simple stubs answer "success" to everything. SASBench follows the WInnForum specifications, runs on your own network, and puts every decision in front of you.
+Commercial SAS services give a lab little visibility and no control. Simple stubs answer "success" to everything. EasySASBench follows the WInnForum specifications, runs on your own network, and puts every decision in front of you.
 
 - **The real protocol.** WINNF-TS-0016 v1.2: registration (including CPI-signed installation data and preloaded registrations), spectrum inquiry, grant, heartbeat, relinquishment and deregistration, with batched Domain Proxy requests.
 - **The WInnForum TLS profile.** WINNF-TS-0065: TLS 1.2, the WInnForum cipher suites, RSA and ECDSA server certificates, mutual TLS, role and identity checks, and revocation.
@@ -71,8 +71,8 @@ Radios that register without location data, as many Category B units do, are han
 On a Linux host with Docker:
 
 ```bash
-git clone https://github.com/paulmataruso/SASBench.git
-cd SASBench
+git clone https://github.com/paulmataruso/EasySASBench.git
+cd EasySASBench
 docker compose up -d --build
 ```
 
@@ -109,20 +109,20 @@ The [API guide](docs/API.md) covers authentication and conventions, with recipes
 | [API reference](docs/API-REFERENCE.md) | Every endpoint, parameter and schema, each with a real `curl` example and response (generated from the code) |
 | [API architecture](docs/API-ARCHITECTURE.md) | How the API is built and secured, how it is tested, how to extend it |
 | [Development](docs/DEVELOPMENT.md) | Running from source, project layout, tests, third-party notices |
-| [Radio compatibility](RADIOS.md) | Radios confirmed to work with SASBench, and how to add yours |
+| [Radio compatibility](RADIOS.md) | Radios confirmed to work with EasySASBench, and how to add yours |
 | [Changelog](CHANGELOG.md) | Release notes |
 | [Security](SECURITY.md) | Reporting a vulnerability |
 
 ## Support
 
-Bug reports and radio compatibility reports are welcome in [GitHub Issues](https://github.com/paulmataruso/SASBench/issues). Include the radio model and firmware, the SASBench version, and the relevant exchanges exported from the wire log.
+Bug reports and radio compatibility reports are welcome in [GitHub Issues](https://github.com/paulmataruso/EasySASBench/issues). Include the radio model and firmware, the EasySASBench version, and the relevant exchanges exported from the wire log.
 
-SASBench is proprietary software, so code pull requests are not accepted. Pull requests that add a tested radio to [RADIOS.md](RADIOS.md) are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+EasySASBench is proprietary software, so code pull requests are not accepted. Pull requests that add a tested radio to [RADIOS.md](RADIOS.md) are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Copyright © 2026 Paul Mataruso. All rights reserved. SASBench is proprietary software; see [LICENSE](LICENSE). For an evaluation or commercial license, contact [paulmataruso](https://github.com/paulmataruso) on GitHub.
+Copyright © 2026 Paul Mataruso. All rights reserved. EasySASBench is proprietary software; see [LICENSE](LICENSE). For an evaluation or commercial license, contact [paulmataruso](https://github.com/paulmataruso) on GitHub.
 
-SASBench includes open-source components under their own licenses, listed with their license texts in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+EasySASBench includes open-source components under their own licenses, listed with their license texts in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<sub>CBRS is the Citizens Broadband Radio Service. Nokia and AirScale are trademarks of Nokia Corporation. SASBench is an independent product and is not affiliated with or endorsed by Nokia, the Wireless Innovation Forum or the FCC.</sub>
+<sub>CBRS is the Citizens Broadband Radio Service. Nokia and AirScale are trademarks of Nokia Corporation. EasySASBench is an independent product and is not affiliated with or endorsed by Nokia, the Wireless Innovation Forum or the FCC.</sub>

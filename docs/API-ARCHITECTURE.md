@@ -1,4 +1,4 @@
-# SASBench API architecture
+# EasySASBench API architecture
 
 This document explains how the public REST API (`/api/v1`) is built: where it sits in the process, how a request flows through it, how it is secured, how the OpenAPI document and the reference are produced from the code, and how it is tested. It is for people changing the API or reviewing it. To use the API, read [API.md](API.md). For the endpoint list, read [API-REFERENCE.md](API-REFERENCE.md).
 
@@ -31,10 +31,10 @@ This document explains how the public REST API (`/api/v1`) is built: where it si
 
 ## Where the API sits
 
-SASBench is one Node.js process with three listeners:
+EasySASBench is one Node.js process with three listeners:
 
 ```
-                          ┌──────────────────────────── SASBench process ───────────────────────────┐
+                          ┌──────────────────────────── EasySASBench process ───────────────────────────┐
  radios, harness  ──────► │ SAS HTTP  :8000 ─┐                                                        │
  radios, harness  ──────► │ SAS HTTPS :8443 ─┴► SasServer ─► fault rules ─► Engine (WINNF-TS-0016)     │
                           │                         │                          │                      │

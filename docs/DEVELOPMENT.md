@@ -61,7 +61,7 @@ The same checks, plus a Docker image build, run on every push to `main` and ever
 
 ## Third-party notices
 
-`THIRD_PARTY_NOTICES.md` lists every third-party component that ships with SASBench, with its license text:
+`THIRD_PARTY_NOTICES.md` lists every third-party component that ships with EasySASBench, with its license text:
 
 - the npm packages of the server and the web console bundle;
 - the runtime in the container image (Node.js, OpenSSL, tini, Alpine packages);

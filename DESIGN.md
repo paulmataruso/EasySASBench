@@ -1,5 +1,5 @@
 ---
-name: SASBench
+name: EasySASBench
 description: Self-hosted Spectrum Access System console, on the shared Easy* design system (see EasyRMM/DESIGN.md).
 colors:
   # Dark theme (default; bare :root, and [data-theme="dark"])
@@ -221,19 +221,19 @@ components:
     size: "8px"
 ---
 
-# Design System: SASBench
+# Design System: EasySASBench
 
 ## Overview
 
 **Creative North Star: "The Quiet Operator Console"**
 
-SASBench is on the shared **Easy\*** design system — the same calm, dense, flat operator UI as EasyRMM, EasyEAP and EasyFTP. Its canonical statement is `EasyRMM/DESIGN.md`; this document records how SASBench applies it, and what it adds for its own domain. `web/src/index.css` is the single source of truth for every token here, and `web/tailwind.config.js` exposes them to the components.
+EasySASBench is on the shared **Easy\*** design system — the same calm, dense, flat operator UI as EasyRMM, EasyEAP and EasyFTP. Its canonical statement is `EasyRMM/DESIGN.md`; this document records how EasySASBench applies it, and what it adds for its own domain. `web/src/index.css` is the single source of truth for every token here, and `web/tailwind.config.js` exposes them to the components.
 
 The system is calm, dense and flat. Bordered surfaces on a dark canvas, one blue accent, four status tones with soft fills, a navy sidebar, the native system UI font at a 14px base. Shadows are hairline at rest and lift only for things that float. Nothing is decorative; every row, tag and tile is server data.
 
-SASBench keeps its own token *names* (a legacy of the console it grew from) mapped to Easy semantic roles, so both are true at once:
+EasySASBench keeps its own token *names* (a legacy of the console it grew from) mapped to Easy semantic roles, so both are true at once:
 
-| SASBench token | Easy role |
+| EasySASBench token | Easy role |
 | --- | --- |
 | `rail`, `rail-2`, `rail-3` | sidebar, sidebar hover, sidebar active |
 | `ground` | canvas |
@@ -243,7 +243,7 @@ SASBench keeps its own token *names* (a legacy of the console it grew from) mapp
 | `bad` | danger |
 | `primary` | the accent fill behind the primary button |
 
-What SASBench **adds** to the system — status LEDs, the per-CBSD patch-cable identity colours, the CBSD rack row, the band strip and plan, the live wire column — is marked "(SASBench addition)" below. These carry real meaning on the wire and the band plan (the way EasyRMM's charts and device tree are its own additions), so they stay; they are drawn in the system's font, radii, tones and motion.
+What EasySASBench **adds** to the system — status LEDs, the per-CBSD patch-cable identity colours, the CBSD rack row, the band strip and plan, the live wire column — is marked "(EasySASBench addition)" below. These carry real meaning on the wire and the band plan (the way EasyRMM's charts and device tree are its own additions), so they stay; they are drawn in the system's font, radii, tones and motion.
 
 **Key Characteristics:**
 - One set of tokens, components and both themes, defined in `web/src/index.css`.
@@ -270,7 +270,7 @@ One restrained blue accent over cool slate neutrals, with four semantic status t
 - **Foreground / Muted / Subtle** (ink, ink-2, ink-3): primary text; secondary text, field labels and table heads; muted metadata, placeholders and uppercase labels.
 - **Navy Sidebar** (rail, rail-fg, rail-2, rail-3): the sidebar is navy in both themes; hovered items sit on rail-2 and the active item on rail-3 with white text and an accent icon.
 
-### Patch-cable code (SASBench addition)
+### Patch-cable code (EasySASBench addition)
 - **Patch-Cable Code** (patch-orange … patch-teal, CSS `--p0`..`--p7`): one identity colour per CBSD, chosen by hashing its registration order. It is the swatch at the start of each rack row, the fill of that CBSD's grant blocks in the band strip and plan, and its map markers. Suspended grants show the colour as a 135° stripe of full and 45% alpha. Text on a patch fill uses its partner `--p0-fg`..`--p7-fg` (through `patchFg()`). These eight hues are validated for contrast on both themes and are reserved for CBSD identity only.
 
 ### Named Rules
@@ -322,7 +322,7 @@ Flat, layered by border and tone rather than shadow. Ground, surface and the rai
 - **Panel (hairline)** (`shadow-panel`: 0 1px 2px 0 rgb(var(--shadow) / 0.05)): resting modules, stat tiles, inputs, buttons and the selected segment of a segmented control.
 - **Pop** (`shadow-pop`: 0 12px 32px -8px rgb(var(--shadow) / 0.28), 0 2px 6px rgb(var(--shadow) / 0.12)): drawers, dialogs, menus, toasts and map popups.
 - **Focus ring** (box-shadow 0 0 0 2px rgb(var(--sel) / 0.3)): focused inputs, with the border switching to sel.
-- **LED glow** (0 0 5px rgb(var(--led-c) / 0.55)): lit LEDs only; unlit LEDs get a 1px inset ring at 12% (SASBench addition).
+- **LED glow** (0 0 5px rgb(var(--led-c) / 0.55)): lit LEDs only; unlit LEDs get a 1px inset ring at 12% (EasySASBench addition).
 
 ### Named Rules
 **The Flat Faces Rule.** Surfaces are flat at rest. Only floating layers (drawer, dialog, menu, toast, popup) use the pop shadow, and only a lit LED glows.
@@ -372,24 +372,24 @@ Compact and quiet; weight comes from fill, not size.
 ### Data Tables
 Full-width, collapsed borders, 14px. Hairline rules between 36px rows; sticky uppercase heads (12px, ink-3) on the raised tone; hover tints rows to panel-3 at 70%, as does `focus-within` for keyboard travel; the selected (followed) row takes a sel-soft fill. Wrapped in an 8px bordered surface.
 
-### CBSD Rack Row (SASBench addition, signature)
+### CBSD Rack Row (EasySASBench addition, signature)
 Each radio is one 1U table row. Left to right: the 10px patch swatch (4px corners) and a change-mark slot; three LEDs (REG, GNT, HB) spaced 19px apart under uppercase column heads; the TX indicator; the mono `FCC ID / serial` link with category and state tags and a muted 12px detail line; the held spectrum as mono ranges; and the last-seen age. The HB LED replays a 900ms white-hot flash on every heartbeat received.
 
 The LEDs read from the radio's own schedule. HB uses the shortest heartbeat interval among its active grants (60s when unknown): ok while the last heartbeat is within 1.5× that interval plus 5s, warn when late or the last answer was 501/105, bad on any other non-zero code, off once older than 3× the interval plus 5s. On the CBSDs page the rack runs in detail mode (the sub-line adds deployment, user ID, location and height; Last seen and Follow columns join on the right). On phones each row stacks into a labelled LED line above the name.
 
-### LED (SASBench addition)
+### LED (EasySASBench addition)
 An 8px flat circle. Unlit it is led-off with a 12% inset ring; lit it takes ok, warn, bad or info with a 5px glow at 55%. Colour changes transition over 200ms. The flash keyframe starts white with a 12px halo and settles by 35% on `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, the flash shortens to 1ms.
 
-### TX Drain Indicator (SASBench addition)
+### TX Drain Indicator (EasySASBench addition)
 An LED followed by a 40×3px rounded track in line, filled with ok (warn under 15s) in proportion to the time left before transmitExpireTime, then a mono countdown. The fill eases linearly over 1s per tick.
 
-### Band Strip & Band Plan (SASBench addition)
+### Band Strip & Band Plan (EasySASBench addition)
 A 3550–3700 MHz occupancy view. The strip's 8px panel-3 track shows GAA availability in line-strong at 70%; below it, lanes hold grant blocks in each CBSD's patch colour with white mono MHz labels; non-authorized grants drop to 60% opacity and suspended grants are hatched; mono ticks every 10 MHz. The spectrum page's full plan adds GAA, PAL, protection and grant lanes on one MHz axis. GAA is neutral (availability is not a status): available ranges are an opaque 50% mix of line-strong into surface over a hatched "not available" track. Grant blocks are opaque patch colour with `--pN-fg` labels; keyboard focus thickens the outline to 2.5px in sel.
 
-### Live Wire Column (SASBench addition)
+### Live Wire Column (EasySASBench addition)
 The overview's right column streams exchanges newest first and fills the column height. Consecutive good heartbeats from one CBSD fold into a single line with a ×N count; a non-zero response code or any other method gets its own row, and a new row ends the fold. Pause holds incoming rows and offers "Resume (N new)".
 
-### Change Mark (SASBench addition)
+### Change Mark (EasySASBench addition)
 A 7px hollow ring (1.5px inset, sel) beside a row whose state changed, held until the row is hovered, focused or touched. It is accent blue rather than an LED hue, because a change is news, not a fault; it enters with a 400ms scale-in.
 
 ### Feedback

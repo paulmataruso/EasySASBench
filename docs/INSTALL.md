@@ -1,6 +1,6 @@
-# Installing SASBench
+# Installing EasySASBench
 
-SASBench runs as one Docker container that holds the SAS, its web console and a SQLite database. This guide covers installing it on a lab machine, configuring it, keeping it up to date and removing it.
+EasySASBench runs as one Docker container that holds the SAS, its web console and a SQLite database. This guide covers installing it on a lab machine, configuring it, keeping it up to date and removing it.
 
 - [Requirements](#requirements)
 - [Install with Docker Compose (recommended)](#install-with-docker-compose-recommended)
@@ -29,13 +29,13 @@ SASBench runs as one Docker container that holds the SAS, its web console and a 
   All of them can be moved, and the public REST API can also get a port of its own; see [Configuration](#configuration).
 
 - **Disk:** the image and database need little space. Terrain tiles are 40–70 MB each if you add them (the full WInnForum harness set is about 1.2 GB), and offline map downloads are typically 20–100 MB.
-- **Internet access** only for the first build (base image and npm packages) and, if you want them, for terrain and map downloads. SASBench itself runs offline.
+- **Internet access** only for the first build (base image and npm packages) and, if you want them, for terrain and map downloads. EasySASBench itself runs offline.
 
 ## Install with Docker Compose (recommended)
 
 ```bash
-git clone https://github.com/paulmataruso/SASBench.git
-cd SASBench
+git clone https://github.com/paulmataruso/EasySASBench.git
+cd EasySASBench
 docker compose up -d --build
 ```
 
@@ -103,7 +103,7 @@ Everything else (TLS policy, registration policy, grant timing, map source and m
 | `SAS_HTTP_PORT` | `8000` | The port radios use for the SAS protocol over plain HTTP. While it is set, it replaces the port in **Settings → Listeners & TLS**, which can then not be changed there. Remove it and the port set in Settings applies again. |
 | `SAS_HTTPS_PORT` | `8443` | The port radios use for the SAS protocol over HTTPS (mutual TLS), on the same terms as `SAS_HTTP_PORT`. |
 
-The SAS ports can be any free port, including `443` and `80` for radios that expect a SAS URL without a port (`https://sas.lab.example/v1.2/`): the Docker image may bind ports below 1024. Every listener needs a port of its own; SASBench does not start when two of these variables name the same port, and says which. `docker logs sasbench` shows the port each SAS listener is on. The **Overview**, the radio bundles and the harness `sas.cfg` use the ports in effect.
+The SAS ports can be any free port, including `443` and `80` for radios that expect a SAS URL without a port (`https://sas.lab.example/v1.2/`): the Docker image may bind ports below 1024. Every listener needs a port of its own; EasySASBench does not start when two of these variables name the same port, and says which. `docker logs sasbench` shows the port each SAS listener is on. The **Overview**, the radio bundles and the harness `sas.cfg` use the ports in effect.
 
 **Profile and sign-in**
 
@@ -145,11 +145,11 @@ docker exec sasbench node server/src/tools/reset-password.ts admin             #
 docker exec sasbench node server/src/tools/reset-password.ts admin 'new pass'  # or choose one
 ```
 
-The account is enabled again if it was disabled, and its sessions end. It works while SASBench runs. Without Docker, run the same command from the source folder.
+The account is enabled again if it was disabled, and its sessions end. It works while EasySASBench runs. Without Docker, run the same command from the source folder.
 
 ### Addresses and certificates
 
-On first start SASBench creates a lab PKI and two SAS server certificates (RSA and ECDSA). Their subject alternative names hold `localhost`, `127.0.0.1`, the hostname and every IPv4 address of the host, so radios can reach the SAS by bare IP as well as by name.
+On first start EasySASBench creates a lab PKI and two SAS server certificates (RSA and ECDSA). Their subject alternative names hold `localhost`, `127.0.0.1`, the hostname and every IPv4 address of the host, so radios can reach the SAS by bare IP as well as by name.
 
 Set the name or address radios use as `SAS_FQDN`: it becomes the certificates' common name and their first subject alternative name. Add anything else (a DNS alias, a NAT address) to `SAS_HOSTNAMES`. The list is checked on every start. If a name or address is missing, for example because the host got a new IP, the server certificates are reissued from the same SAS CA. Radios trust the CA, not the server certificate, so they need nothing new.
 
@@ -201,7 +201,7 @@ Set the same variables in the environment (`export SAS_FQDN=…`) before `npm st
 ## First steps
 
 1. **Sign in** at `http://<host-ip>:8080` as `admin` / `admin`, and change the password under account menu → **Your account**. Add accounts for colleagues on the **Users** page.
-2. **Check the URLs** on the **Overview** page. They use `SAS_FQDN` and the address SASBench listens on.
+2. **Check the URLs** on the **Overview** page. They use `SAS_FQDN` and the address EasySASBench listens on.
 3. **Pick a profile** on the **Settings** page. `Lab` (the default) suits real radios; `WInnForum test harness` matches the official harness; `Open` turns off certificate and identity checks for simulators and quick bring-up.
 4. **Make credentials for the radio** on the **Certificates** page: issue a CBSD certificate for its FCC ID and serial number and download the radio bundle. The page also has step-by-step instructions for Nokia AirScale BBUs.
 5. **Point the radio** at `https://<host>:8443/v1.2/` (or `http://<host>:8000/v1.2/` for first bring-up without TLS).
@@ -211,7 +211,7 @@ The [User guide](GUIDE.md) covers each of these in detail.
 
 ## Optional data: terrain and map tiles
 
-**Terrain.** A Category A CBSD installed outdoors may not have its antenna more than 6 m above average terrain. SASBench checks this when elevation tiles are present, and skips the check (with a warning) when they are not. Fetch the USGS tiles around your site:
+**Terrain.** A Category A CBSD installed outdoors may not have its antenna more than 6 m above average terrain. EasySASBench checks this when elevation tiles are present, and skips the check (with a warning) when they are not. Fetch the USGS tiles around your site:
 
 ```bash
 docker exec sasbench node server/src/tools/fetch-terrain.ts --around 39.74,-104.99
@@ -228,7 +228,7 @@ Both are described in the [User guide](GUIDE.md#map).
 ## Upgrading
 
 ```bash
-cd SASBench
+cd EasySASBench
 git pull
 docker compose up -d --build
 ```
@@ -239,7 +239,7 @@ The database, PKI and downloaded tiles live in the data volume and are kept. Rad
 
 ## Backup and restore
 
-Everything SASBench knows is in the data volume: settings, CBSDs, grants, logs and, most importantly, the **PKI**. Back it up before you hand certificates to radios you care about. If the volume is lost, a new PKI is generated and every radio needs new certificates.
+Everything EasySASBench knows is in the data volume: settings, CBSDs, grants, logs and, most importantly, the **PKI**. Back it up before you hand certificates to radios you care about. If the volume is lost, a new PKI is generated and every radio needs new certificates.
 
 Docker Compose names the volume after the folder you cloned into, for example `sasbench_sas-data`. To find it:
 
@@ -265,7 +265,7 @@ docker run --rm -v sasbench_sas-data:/data -v "$PWD":/backup alpine \
 docker compose start
 ```
 
-While SASBench runs, `GET /api/v1/system/backup` returns a consistent copy of the whole database without stopping it (see the [API guide](API.md#configuration-backups-and-raw-data)).
+While EasySASBench runs, `GET /api/v1/system/backup` returns a consistent copy of the whole database without stopping it (see the [API guide](API.md#configuration-backups-and-raw-data)).
 
 To copy just the configuration (settings, registries, protections, PPAs and fault rules, but not certificates, CBSDs or logs) to another install, use **Settings → Maintenance → Export JSON** and **Import JSON**, or `GET /api/v1/config/export` and `POST /api/v1/config/import`.
 
@@ -282,7 +282,7 @@ Then delete the cloned folder and, if you like, the image: `docker image rm sasb
 
 **The sign-in page will not accept the password.** On a new install it is `admin` / `admin`, or `SAS_ADMIN_PASSWORD` if that was set on the first start; changing `SAS_ADMIN_PASSWORD` later has no effect. After 10 failed attempts from one address, sign-in from it pauses for a few minutes. Use the [reset tool](#forgotten-passwords) if nobody knows the password.
 
-**The console does not open.** Check `docker compose ps` and `docker logs sasbench`. If a port is already taken, the log names it. Find the other process with `sudo ss -ltnp | grep -E ':(8080|8000|8443) '`, or move SASBench with `UI_PORT`, `SAS_HTTP_PORT` and `SAS_HTTPS_PORT`.
+**The console does not open.** Check `docker compose ps` and `docker logs sasbench`. If a port is already taken, the log names it. Find the other process with `sudo ss -ltnp | grep -E ':(8080|8000|8443) '`, or move EasySASBench with `UI_PORT`, `SAS_HTTP_PORT` and `SAS_HTTPS_PORT`.
 
 **`docker logs` says a SAS listener is not listening.** The line gives the reason. *Port … is already in use by another program*: choose another port, or stop that program. *No permission for port …*: ports below 1024 need the `CAP_NET_BIND_SERVICE` capability. The Docker image has it; on a source install, run `sudo setcap cap_net_bind_service=+ep "$(command -v node)"` or use a port above 1023. The **Overview** and **Events** pages show the same.
 

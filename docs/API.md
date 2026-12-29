@@ -1,6 +1,6 @@
-# SASBench REST API guide
+# EasySASBench REST API guide
 
-The SASBench API gives you everything the web console can do, and more, over HTTP. You can drive CBSDs and grants, send protocol requests, inject faults, manage the PKI and TLS, call the WInnForum harness admin API, change every setting, and read every log and table. Test rigs, CI pipelines and scripts get the same control an engineer has at the console.
+The EasySASBench API gives you everything the web console can do, and more, over HTTP. You can drive CBSDs and grants, send protocol requests, inject faults, manage the PKI and TLS, call the WInnForum harness admin API, change every setting, and read every log and table. Test rigs, CI pipelines and scripts get the same control an engineer has at the console.
 
 This guide covers authentication, the conventions every endpoint follows, and worked examples for each area. Two companion documents go with it:
 

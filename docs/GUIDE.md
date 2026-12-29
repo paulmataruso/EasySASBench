@@ -1,4 +1,4 @@
-# SASBench user guide
+# EasySASBench user guide
 
 How to connect radios, issue their certificates, control what the SAS does, and run the WInnForum test harness. For installation, see [INSTALL.md](INSTALL.md).
 
@@ -21,7 +21,7 @@ How to connect radios, issue their certificates, control what the SAS does, and 
 
 | Page | What it is for |
 |------|----------------|
-| **Overview** | The SAS URLs to put in a radio (built from `SAS_FQDN` and the address SASBench listens on), the CBSD rack (REG, GNT and HB LEDs and the transmit window of every radio), band occupancy, SAS state and a live feed of exchanges. |
+| **Overview** | The SAS URLs to put in a radio (built from `SAS_FQDN` and the address EasySASBench listens on), the CBSD rack (REG, GNT and HB LEDs and the transmit window of every radio), band occupancy, SAS state and a live feed of exchanges. |
 | **CBSDs** | Every radio that has sent a registration request, with a button that adds the ones not yet in the registry. Each one has a page with its grants, exchanges, events and raw registration, operator overrides (EIRP cap, allowed spectrum, measurement reports, notes) and actions: approve, send 105, deregister, delete, add to registry. |
 | **Grants** | Every grant with its channel, EIRP, heartbeats and expiry. Suspend, edit or terminate any of them. |
 | **Spectrum** | The band plan (GAA, PAL, protections and grants on one frequency axis), the map of CBSDs and protection areas, and PPAs. |
@@ -74,7 +74,7 @@ The SAS protocol ports (`8000`, `8443`) are not behind sign-in: radios are ident
 
 ## Connecting a radio
 
-1. Sign in. The **Overview** page lists the SAS URLs, built from `SAS_FQDN` and the address SASBench listens on (`SAS_BIND_IP`, or the host's main address).
+1. Sign in. The **Overview** page lists the SAS URLs, built from `SAS_FQDN` and the address EasySASBench listens on (`SAS_BIND_IP`, or the host's main address).
 2. Configure the radio with:
    - `https://<host>:8443/v1.2/`, the production-like setup (mutual TLS); or
    - `http://<host>:8000/v1.2/`, no TLS, for first bring-up or radios without certificates.
@@ -165,7 +165,7 @@ Either way the SAS uses everything the radio does send. Preloaded data only fill
 
 ### Radios that send the location in millionths of a degree
 
-Some radios (Sercomm LTE units, for one) send the latitude and longitude in TR-069 units, degrees multiplied by 1,000,000: `43375246` for 43.375246. A SAS must answer that with 103 INVALID_VALUE. While **Accept location in millionths of a degree** is on (Settings → Registration policy; on in `lab` and `open`, off in `winnforum`), SASBench reads such values as degrees and logs a warning in **Events**. Only whole numbers of magnitude 1000 or more are read that way, so a latitude of 95 still gets 103. The CBSD's registration keeps the values as sent; its effective data holds the converted ones. A production SAS would refuse this radio, so expect it to need a firmware fix before it is deployed.
+Some radios (Sercomm LTE units, for one) send the latitude and longitude in TR-069 units, degrees multiplied by 1,000,000: `43375246` for 43.375246. A SAS must answer that with 103 INVALID_VALUE. While **Accept location in millionths of a degree** is on (Settings → Registration policy; on in `lab` and `open`, off in `winnforum`), EasySASBench reads such values as degrees and logs a warning in **Events**. Only whole numbers of magnitude 1000 or more are read that way, so a latitude of 95 still gets 103. The CBSD's registration keeps the values as sent; its effective data holds the converted ones. A production SAS would refuse this radio, so expect it to need a firmware fix before it is deployed.
 
 ## Registry
 
