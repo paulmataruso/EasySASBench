@@ -1,8 +1,13 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" width="88" height="88" alt="">
+<img src="docs/assets/logo.svg?v=2" width="104" alt="">
 
-# EasySASBench
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark.svg">
+    <img src="docs/assets/wordmark-light.svg" height="60" alt="EasySASBench">
+  </picture>
+</h1>
 
 **A lab Spectrum Access System for testing CBRS radios.**
 
